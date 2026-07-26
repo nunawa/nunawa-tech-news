@@ -2,59 +2,24 @@
 import Card from "../components/Card.astro";
 import Link from "../components/Link.astro";
 import Layout from "../layouts/Layout.astro";
-import { fetchFeed } from "../lib/fetchFeed";
+import { fetchArchiveDates, fetchFeed } from "../lib/fetchFeed";
+import { extractDomain, formatDateJST } from "../lib/format";
 import type { Article } from "../lib/schema";
 
 let uploadedAt: Date | undefined;
 let articles: Article[];
+let prevDate: string | null;
 
 try {
-  const feed = await fetchFeed();
+  const [feed, dates] = await Promise.all([fetchFeed(), fetchArchiveDates()]);
   uploadedAt = feed.uploadedAt;
-  // 10件を取得
   articles = feed.articles.slice(0, 10);
+  prevDate = dates[0] ?? null;
 } catch (e) {
   const error = e instanceof Error ? e.message : "Unknown error occurred";
   console.error("Failed to fetch feed:", error);
   // ビルド失敗させる
   throw e;
-}
-
-/**
- * 日付をJST表示用にフォーマット
- */
-function formatDateJST(date: Date, dateOnly = false) {
-  let options: Intl.DateTimeFormatOptions;
-  if (dateOnly) {
-    options = {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      timeZone: "Asia/Tokyo",
-    };
-  } else {
-    options = {
-      month: "long",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "Asia/Tokyo",
-    };
-  }
-
-  return new Intl.DateTimeFormat("ja-JP", options).format(date);
-}
-
-/**
- * URLからドメイン名を抽出
- */
-function extractDomain(url: string): string {
-  try {
-    const urlObj = new URL(url);
-    return urlObj.hostname.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
 }
 
 /**
@@ -114,4 +79,17 @@ const nextDeliveryDate = uploadedAt
   <div class="mt-12 text-center text-neutral-400">
     次回配信予定: {formatDateJST(nextDeliveryDate, true)}
   </div>
+
+  {
+    prevDate && (
+      <nav class="mt-8 flex justify-start">
+        <a
+          href={`/archive/${prevDate}`}
+          class="text-neutral-400 transition-colors hover:text-white"
+        >
+          ← {prevDate}
+        </a>
+      </nav>
+    )
+  }
 </Layout>
