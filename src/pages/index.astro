@@ -2,7 +2,7 @@
 import Card from "../components/Card.astro";
 import Link from "../components/Link.astro";
 import Layout from "../layouts/Layout.astro";
-import { ListArchives, fetchFeed } from "../lib/fetchFeed";
+import { listArchives, fetchFeed } from "../lib/fetchFeed";
 import { extractDomain, formatDateJST } from "../lib/format";
 import type { Article } from "../lib/schema";
 
@@ -16,7 +16,7 @@ let prev:
   | undefined;
 
 try {
-  const archives = await ListArchives();
+  const archives = await listArchives();
   const feed = await fetchFeed("feed.json");
   uploadedAt = feed.uploadedAt;
   articles = feed.articles.slice(0, 10);
@@ -24,7 +24,7 @@ try {
     archives.length > 0
       ? {
           slug: archives[0].desiredSlug as string,
-          title: formatDateJST(archives[0].lastModified, "date-ja"),
+          title: archives[0].desiredTitle as string,
         }
       : undefined;
 } catch (e) {

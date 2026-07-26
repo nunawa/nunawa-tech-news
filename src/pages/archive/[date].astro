@@ -2,36 +2,36 @@
 import Card from "../../components/Card.astro";
 import Link from "../../components/Link.astro";
 import Layout from "../../layouts/Layout.astro";
-import { ListArchives, fetchFeed } from "../../lib/fetchFeed";
+import { listArchives, fetchFeed } from "../../lib/fetchFeed";
 import { extractDomain, formatDateJST } from "../../lib/format";
 
 export async function getStaticPaths() {
-  const archives = await ListArchives();
+  const archives = await listArchives();
   const feeds = await Promise.all(
     archives.map((archive) => fetchFeed(archive.key)),
   );
 
   return archives.map((archive, i) => {
-    const newer = archives[i - 1]
-      ? {
-          slug: archives[i - 1].desiredSlug,
-          title: formatDateJST(archives[i - 1].lastModified, "date-ja"),
-        }
-      : undefined;
-    const older = archives[i + 1]
-      ? {
-          slug: archives[i + 1].desiredSlug,
-          title: formatDateJST(archives[i + 1].lastModified, "date-ja"),
-        }
-      : undefined;
+    const newer = archives[i - 1];
+    const older = archives[i + 1];
 
     return {
       params: { date: archive.desiredSlug },
       props: {
-        title: formatDateJST(archive.lastModified, "date-ja"),
+        title: archive.desiredTitle,
         articles: feeds[i].articles.slice(0, 10),
-        newer,
-        older,
+        newer: newer
+          ? {
+              slug: newer.desiredSlug,
+              title: newer.desiredTitle,
+            }
+          : undefined,
+        older: older
+          ? {
+              slug: older.desiredSlug,
+              title: older.desiredTitle,
+            }
+          : undefined,
       },
     };
   });

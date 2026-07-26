@@ -1,9 +1,8 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { ListArchives } from "../../lib/fetchFeed";
-import { formatDateJST } from "../../lib/format";
+import { listArchives } from "../../lib/fetchFeed";
 
-const archives = await ListArchives();
+const archives = await listArchives();
 ---
 
 <Layout title="Archive" description="過去のサマリ一覧">
@@ -20,7 +19,7 @@ const archives = await ListArchives();
               href={`/archive/${archive.desiredSlug}`}
               class="transition-colors hover:text-white"
             >
-              {formatDateJST(archive.lastModified, "date-ja")}
+              {archive.desiredTitle}
             </a>
           </li>
         ))}

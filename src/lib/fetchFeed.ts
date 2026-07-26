@@ -7,17 +7,17 @@ import { formatDateJST } from "./format";
 import { feedSchema, type Feed } from "./schema";
 
 declare const KeyBrand: unique symbol;
-declare const LastModifiedBrand: unique symbol;
 declare const DesiredSlugBrand: unique symbol;
+declare const DesiredTitleBrand: unique symbol;
 
 type Key = string & { readonly [KeyBrand]: true };
-type LastModified = Date & { readonly [LastModifiedBrand]: true };
 type DesiredSlug = string & { readonly [DesiredSlugBrand]: true };
+type DesiredTitle = string & { readonly [DesiredTitleBrand]: true };
 
 type ArchiveMetadata = {
   readonly key: Key;
-  readonly lastModified: LastModified;
   readonly desiredSlug: DesiredSlug;
+  readonly desiredTitle: DesiredTitle;
 };
 
 function createClient(): S3Client {
@@ -58,7 +58,7 @@ export async function fetchFeed(key: string): Promise<Feed> {
   return { uploadedAt: response.LastModified, articles };
 }
 
-export async function ListArchives(): Promise<ArchiveMetadata[]> {
+export async function listArchives(): Promise<ArchiveMetadata[]> {
   const response = await createClient().send(
     new ListObjectsV2Command({
       Bucket: "technews-feed",
@@ -71,11 +71,11 @@ export async function ListArchives(): Promise<ArchiveMetadata[]> {
       (item): item is { Key: string; LastModified: Date } =>
         item.Key !== undefined && item.LastModified !== undefined,
     )
+    .sort((a, b) => b.LastModified.getTime() - a.LastModified.getTime()) // 新しい順
     .map((item) => ({
       key: item.Key as Key,
-      lastModified: item.LastModified as LastModified,
       desiredSlug: formatDateJST(item.LastModified, "date") as DesiredSlug,
+      desiredTitle: formatDateJST(item.LastModified, "date-ja") as DesiredTitle,
     }))
-    .sort((a, b) => b.lastModified.getTime() - a.lastModified.getTime()) // 新しい順
     .slice(1); // 最新の1件はfeed.jsonと重複するので除外
 }
