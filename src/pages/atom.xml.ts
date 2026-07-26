@@ -26,7 +26,7 @@ function generateArticleId(article: Article): string {
 
 export const GET: APIRoute = async () => {
   try {
-    const feed = await fetchFeed();
+    const feed = await fetchFeed("feed.json");
     // 10件を取得
     const articles = feed.articles.slice(0, 10);
 

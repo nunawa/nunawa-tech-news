@@ -1,25 +1,26 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { fetchArchiveDates } from "../../lib/fetchFeed";
+import { ListArchives } from "../../lib/fetchFeed";
+import { formatDateJST } from "../../lib/format";
 
-const dates = await fetchArchiveDates();
+const archives = await ListArchives();
 ---
 
 <Layout title="Archive" description="過去のサマリ一覧">
   <h1 class="mb-8 text-3xl font-bold text-neutral-300">Archive</h1>
 
   {
-    dates.length === 0 ? (
+    archives.length === 0 ? (
       <p>アーカイブがありません</p>
     ) : (
       <ul class="space-y-2">
-        {dates.map((date) => (
+        {archives.map((archive) => (
           <li>
             <a
-              href={`/archive/${date}`}
+              href={`/archive/${archive.desiredSlug}`}
               class="transition-colors hover:text-white"
             >
-              {date}
+              {formatDateJST(archive.lastModified, "date-ja")}
             </a>
           </li>
         ))}

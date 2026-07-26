@@ -3,7 +3,22 @@ import {
   ListObjectsV2Command,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { formatDateJST } from "./format";
 import { feedSchema, type Feed } from "./schema";
+
+declare const KeyBrand: unique symbol;
+declare const LastModifiedBrand: unique symbol;
+declare const DesiredSlugBrand: unique symbol;
+
+type Key = string & { readonly [KeyBrand]: true };
+type LastModified = Date & { readonly [LastModifiedBrand]: true };
+type DesiredSlug = string & { readonly [DesiredSlugBrand]: true };
+
+type ArchiveMetadata = {
+  readonly key: Key;
+  readonly lastModified: LastModified;
+  readonly desiredSlug: DesiredSlug;
+};
 
 function createClient(): S3Client {
   const accountId = import.meta.env.ACCOUNT_ID;
@@ -23,8 +38,8 @@ function createClient(): S3Client {
   });
 }
 
-async function fetchFeedByKey(client: S3Client, key: string): Promise<Feed> {
-  const response = await client.send(
+export async function fetchFeed(key: string): Promise<Feed> {
+  const response = await createClient().send(
     new GetObjectCommand({ Bucket: "technews-feed", Key: key }),
   );
 
@@ -43,15 +58,7 @@ async function fetchFeedByKey(client: S3Client, key: string): Promise<Feed> {
   return { uploadedAt: response.LastModified, articles };
 }
 
-export async function fetchFeed(): Promise<Feed> {
-  return fetchFeedByKey(createClient(), "feed.json");
-}
-
-export async function fetchArchiveFeed(date: string): Promise<Feed> {
-  return fetchFeedByKey(createClient(), `archive/feed-${date}.json`);
-}
-
-export async function fetchArchiveDates(): Promise<string[]> {
+export async function ListArchives(): Promise<ArchiveMetadata[]> {
   const response = await createClient().send(
     new ListObjectsV2Command({
       Bucket: "technews-feed",
@@ -60,10 +67,15 @@ export async function fetchArchiveDates(): Promise<string[]> {
   );
 
   return (response.Contents ?? [])
-    .map(
-      (obj) => obj.Key?.match(/archive\/feed-(\d{4}-\d{2}-\d{2})\.json/)?.[1],
+    .filter(
+      (item): item is { Key: string; LastModified: Date } =>
+        item.Key !== undefined && item.LastModified !== undefined,
     )
-    .filter((date): date is string => !!date)
-    .sort((a, b) => b.localeCompare(a)) // 新しい順
+    .map((item) => ({
+      key: item.Key as Key,
+      lastModified: item.LastModified as LastModified,
+      desiredSlug: formatDateJST(item.LastModified, "date") as DesiredSlug,
+    }))
+    .sort((a, b) => b.lastModified.getTime() - a.lastModified.getTime()) // 新しい順
     .slice(1); // 最新の1件はfeed.jsonと重複するので除外
 }

@@ -2,19 +2,31 @@
 import Card from "../components/Card.astro";
 import Link from "../components/Link.astro";
 import Layout from "../layouts/Layout.astro";
-import { fetchArchiveDates, fetchFeed } from "../lib/fetchFeed";
+import { ListArchives, fetchFeed } from "../lib/fetchFeed";
 import { extractDomain, formatDateJST } from "../lib/format";
 import type { Article } from "../lib/schema";
 
 let uploadedAt: Date | undefined;
 let articles: Article[];
-let prevDate: string | null;
+let prev:
+  | {
+      slug: string;
+      title: string;
+    }
+  | undefined;
 
 try {
-  const [feed, dates] = await Promise.all([fetchFeed(), fetchArchiveDates()]);
+  const archives = await ListArchives();
+  const feed = await fetchFeed("feed.json");
   uploadedAt = feed.uploadedAt;
   articles = feed.articles.slice(0, 10);
-  prevDate = dates[0] ?? null;
+  prev =
+    archives.length > 0
+      ? {
+          slug: archives[0].desiredSlug as string,
+          title: formatDateJST(archives[0].lastModified, "date-ja"),
+        }
+      : undefined;
 } catch (e) {
   const error = e instanceof Error ? e.message : "Unknown error occurred";
   console.error("Failed to fetch feed:", error);
@@ -40,8 +52,8 @@ const nextDeliveryDate = uploadedAt
   <h1 class="mb-8 text-3xl font-bold text-neutral-300">
     {
       uploadedAt
-        ? formatDateJST(uploadedAt, true)
-        : formatDateJST(new Date(), true)
+        ? formatDateJST(uploadedAt, "date-ja")
+        : formatDateJST(new Date(), "date-ja")
     }
   </h1>
 
@@ -61,7 +73,7 @@ const nextDeliveryDate = uploadedAt
             <p class="text-sm text-neutral-500">
               {`${extractDomain(article.link)} · `}
               <time datetime={article.publishDate.toISOString()}>
-                {formatDateJST(article.publishDate)}
+                {formatDateJST(article.publishDate, "datetime-ja")}
               </time>
             </p>
 
@@ -77,17 +89,17 @@ const nextDeliveryDate = uploadedAt
   }
 
   <div class="mt-12 text-center text-neutral-400">
-    次回配信予定: {formatDateJST(nextDeliveryDate, true)}
+    次回配信予定: {formatDateJST(nextDeliveryDate, "date-ja")}
   </div>
 
   {
-    prevDate && (
+    prev && (
       <nav class="mt-8 flex justify-start">
         <a
-          href={`/archive/${prevDate}`}
+          href={`/archive/${prev.slug}`}
           class="text-neutral-400 transition-colors hover:text-white"
         >
-          ← {prevDate}
+          ← {prev.title}
         </a>
       </nav>
     )
