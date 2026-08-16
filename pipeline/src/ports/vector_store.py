@@ -1,0 +1,16 @@
+from datetime import datetime
+from typing import Protocol
+
+from src.domain.models import RssArticle
+
+
+class VectorStore(Protocol):
+    def ensure_collection(self) -> None: ...
+
+    def find_by_link(self, link: str) -> bool: ...
+
+    def add(self, articles: list[RssArticle]) -> None: ...
+
+    def search(self, prompt: str, since: datetime, k: int) -> list[RssArticle]: ...
+
+    def delete_collection(self) -> None: ...
