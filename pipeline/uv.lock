@@ -1308,6 +1308,7 @@ dependencies = [
     { name = "langchain-openai" },
     { name = "langchain-openrouter" },
     { name = "langchain-qdrant" },
+    { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "qdrant-client" },
 ]
@@ -1330,6 +1331,7 @@ requires-dist = [
     { name = "langchain-openai", specifier = ">=1.5.1" },
     { name = "langchain-openrouter", specifier = ">=0.2.8" },
     { name = "langchain-qdrant", specifier = ">=1.1.0" },
+    { name = "pydantic", specifier = ">=2.12.5" },
     { name = "pydantic-settings", specifier = ">=2.11.0" },
     { name = "qdrant-client", specifier = ">=1.19.0" },
 ]
