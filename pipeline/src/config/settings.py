@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,7 +11,9 @@ class Settings(BaseSettings):
     qdrant_url: str
     qdrant_api_key: str
     lm_studio_base_url: str
+    lm_studio_api_key: SecretStr
     embedding_model: str = "harrier-oss-v1-0.6b"
+    embedding_dimensions: int = 1024
     openrouter_api_key: str
     summary_model: str = "deepseek/deepseek-v4-flash-0731"
     fallback_model: str = "nvidia/nemotron-3-super-120b-a12b"
