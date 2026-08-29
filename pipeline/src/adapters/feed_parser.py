@@ -2,7 +2,7 @@ from calendar import timegm
 from datetime import UTC, datetime
 from html import unescape
 from html.parser import HTMLParser
-from typing import Any
+from typing import Any, override
 
 import feedparser
 from pydantic import HttpUrl, ValidationError
@@ -74,6 +74,7 @@ class _HTMLTextExtractor(HTMLParser):
         super().__init__()
         self._parts: list[str] = []
 
+    @override
     def handle_data(self, data: str) -> None:
         self._parts.append(data)
 
