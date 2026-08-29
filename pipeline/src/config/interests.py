@@ -89,5 +89,3 @@ INTERESTS: list[Interest] = [
         ),
     ),
 ]
-
-OUTPUT_ARTICLE_COUNT = 10
