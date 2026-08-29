@@ -26,6 +26,7 @@ class QdrantStore:
         self,
         client: QdrantClient,
         embeddings: Embeddings,
+        *,
         collection_name: str = "tech-news",
         vector_size: int = 1024,
     ) -> None:

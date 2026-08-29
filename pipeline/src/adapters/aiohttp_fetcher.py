@@ -10,6 +10,7 @@ FETCH_BACKOFF_CAP_SECONDS = 20.0
 class AiohttpFeedFetcher:
     def __init__(
         self,
+        *,
         timeout: float = 30.0,
         max_attempts: int = 3,
     ) -> None:
