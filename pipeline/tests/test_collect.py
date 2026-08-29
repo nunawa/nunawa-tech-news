@@ -46,7 +46,7 @@ class FakeStore:
         self.added.extend(articles)
         self.existing.update(str(article.link) for article in articles)
 
-    def search(self, prompt: str, since: datetime, k: int) -> list[RssArticle]:
+    def search(self, prompt: str, since: datetime, k: int = 10) -> list[RssArticle]:
         raise NotImplementedError
 
     def delete_collection(self) -> None:

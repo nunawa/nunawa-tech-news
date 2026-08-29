@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from langchain_core.embeddings import Embeddings
 from pydantic import HttpUrl
@@ -28,11 +28,12 @@ def _article(
     title: str = "Hello",
     link: str = "https://example.com/hello",
     content: str = "body",
+    published_at: datetime | None = None,
 ) -> RssArticle:
     return RssArticle(
         title=title,
         link=HttpUrl(link),
-        published_at=datetime(2024, 1, 1, 0, 0, tzinfo=UTC),
+        published_at=published_at or datetime(2024, 1, 1, 0, 0, tzinfo=UTC),
         content=content,
     )
 
@@ -74,7 +75,7 @@ def test_add_stores_metadata() -> None:
     points, _ = client.scroll(collection_name=COLLECTION, with_payload=True)
     payload = points[0].payload
 
-    assert len(points) >= 1
+    assert len(points) == 1
     assert payload is not None
 
     metadata = payload["metadata"]
@@ -82,3 +83,78 @@ def test_add_stores_metadata() -> None:
     assert metadata["title"] == "T1"
     assert metadata["link"] == "https://example.com/hello"
     assert metadata["publishDate"] == "2024-01-01T00:00:00+00:00"
+
+
+def test_search_returns_articles_as_rss_article() -> None:
+    store, _ = _store()
+    store.ensure_collection()
+    store.add([_article(title="Fresh", content="recent body")])
+
+    results = store.search("query", since=datetime(2023, 1, 1, tzinfo=UTC), k=10)
+
+    assert len(results) == 1
+    article = results[0]
+    assert article.title == "Fresh"
+    assert str(article.link) == "https://example.com/hello"
+    assert article.published_at == datetime(2024, 1, 1, tzinfo=UTC)
+    assert "recent body" in article.content
+
+
+def test_search_filters_out_articles_older_than_since() -> None:
+    store, _ = _store()
+    store.ensure_collection()
+    store.add(
+        [
+            _article(
+                title="Old",
+                link="https://example.com/old",
+                content="old body",
+                published_at=datetime(2023, 12, 1, tzinfo=UTC),
+            )
+        ]
+    )
+
+    results = store.search(
+        "old body",
+        since=datetime(2024, 1, 1, tzinfo=UTC) - timedelta(days=14),
+        k=10,
+    )
+
+    assert all(
+        article.published_at >= datetime(2024, 1, 1, tzinfo=UTC) - timedelta(days=14)
+        for article in results
+    )
+
+
+def test_search_respects_k() -> None:
+    store, _ = _store()
+    store.ensure_collection()
+    store.add(
+        [
+            _article(
+                title="A",
+                link="https://example.com/a",
+                content="Lorem ipsum",
+            ),
+            _article(
+                title="B",
+                link="https://example.com/b",
+                content="Aliquam lacinia",
+            ),
+        ]
+    )
+
+    results = store.search("Lorem ipsum", since=datetime(2023, 1, 1, tzinfo=UTC), k=1)
+
+    assert len(results) == 1
+
+
+def test_delete_collection_removes_collection() -> None:
+    store, client = _store()
+    store.ensure_collection()
+    store.add([_article()])
+    assert client.collection_exists(COLLECTION) is True
+
+    store.delete_collection()
+
+    assert client.collection_exists(COLLECTION) is False

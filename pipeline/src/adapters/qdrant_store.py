@@ -6,6 +6,7 @@ from langchain_qdrant import QdrantVectorStore
 from langchain_text_splitters import TokenTextSplitter
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import (
+    DatetimeRange,
     Distance,
     FieldCondition,
     Filter,
@@ -87,13 +88,37 @@ class QdrantStore:
         chunks = splitter.split_documents(documents)
         self._store().add_documents(chunks, batch_size=EMBEDDING_BATCH_SIZE)
 
-    def search(self, prompt: str, since: datetime, k: int) -> list[RssArticle]:
-        raise NotImplementedError
+    def search(self, prompt: str, since: datetime, k: int = 10) -> list[RssArticle]:
+        documents = self._store().similarity_search(
+            prompt,
+            k=k,
+            filter=Filter(
+                must=[
+                    FieldCondition(
+                        key="metadata.publishDate",
+                        range=DatetimeRange(gte=since),
+                    )
+                ]
+            ),
+        )
+        return [_to_article(document) for document in documents]
 
     def delete_collection(self) -> None:
-        raise NotImplementedError
+        if self._client.collection_exists(self._collection_name):
+            self._client.delete_collection(self._collection_name)
+        self._vector_store = None
 
     def _store(self) -> QdrantVectorStore:
         if self._vector_store is None:
             raise RuntimeError("ensure_collection must be called before add")
         return self._vector_store
+
+
+def _to_article(document: Document) -> RssArticle:
+    metadata = document.metadata
+    return RssArticle(
+        title=metadata["title"],
+        link=metadata["link"],
+        published_at=datetime.fromisoformat(metadata["publishDate"]),
+        content=document.page_content,
+    )
