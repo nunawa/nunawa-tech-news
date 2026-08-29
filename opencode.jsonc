@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "references": {
+    "langchain": {
+      "repository": "langchain-ai/langchain",
+      "branch": "master",
+      "description": "Use when implementing features that depend on langchain",
+    },
+  },
+}
