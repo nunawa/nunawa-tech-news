@@ -2,24 +2,31 @@ import argparse
 import asyncio
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime
 
+import boto3
 from langchain_openai import OpenAIEmbeddings
+from langchain_openrouter import ChatOpenRouter
 from qdrant_client import QdrantClient
 
 from src.adapters.aiohttp_fetcher import AiohttpFeedFetcher
+from src.adapters.cloudflare_deployer import CloudflareDeployTrigger
 from src.adapters.feed_parser import FeedparserParser
+from src.adapters.openrouter_summarizer import OpenRouterSummarizer
 from src.adapters.qdrant_store import QdrantStore
+from src.adapters.r2_storage import R2Storage
 from src.config.feeds import FEED_URLS
+from src.config.interests import INTERESTS
 from src.config.settings import Settings
 from src.usecases.collect import CollectArticles, CollectResult
+from src.usecases.summarize import SummarizeArticles
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     if args.command == "collect":
         return _run_collect()
-    print("summarize is not implemented", file=sys.stderr)
-    return 1
+    return _run_summarize()
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -30,11 +37,14 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _run_collect() -> int:
+def _settings() -> Settings:
     # Use `# pyright:ignore` to prevent incorrect pyright errors
     # Reference: https://github.com/pydantic/pydantic-settings/issues/201#issuecomment-2531365340
-    settings = Settings()  # pyright: ignore[reportCallIssue]
-    store = QdrantStore(
+    return Settings()  # pyright: ignore[reportCallIssue]
+
+
+def _qdrant_store(settings: Settings) -> QdrantStore:
+    return QdrantStore(
         client=QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key),
         embeddings=OpenAIEmbeddings(
             model=settings.embedding_model,
@@ -45,14 +55,51 @@ def _run_collect() -> int:
         ),
         collection_name="tech-news-test",
     )
+
+
+def _run_collect() -> int:
+    settings = _settings()
     usecase = CollectArticles(
         fetcher=AiohttpFeedFetcher(),
         parser=FeedparserParser(),
-        store=store,
+        store=_qdrant_store(settings),
     )
     result = asyncio.run(usecase.execute(FEED_URLS))
     _print_failures(result)
     _print_result(result)
+    return 0
+
+
+def _run_summarize() -> int:
+    settings = _settings()
+    usecase = SummarizeArticles(
+        store=_qdrant_store(settings),
+        summarizer=OpenRouterSummarizer(
+            ChatOpenRouter(
+                model=settings.summary_model,
+                api_key=settings.openrouter_api_key,
+                reasoning={"effort": "low"},
+            ),
+            ChatOpenRouter(
+                model=settings.fallback_model,
+                api_key=settings.openrouter_api_key,
+                reasoning={"effort": "low"},
+            ),
+        ),
+        storage=R2Storage(
+            boto3.client(
+                "s3",
+                endpoint_url=settings.s3_endpoint,
+                aws_access_key_id=settings.aws_access_key_id,
+                aws_secret_access_key=settings.aws_secret_access_key,
+                region_name="auto",
+            ),
+            bucket=settings.s3_bucket,
+        ),
+        deployer=CloudflareDeployTrigger(settings.cloudflare_deploy_hook_url),
+    )
+    feed = asyncio.run(usecase.execute(INTERESTS, datetime.now(UTC)))
+    print(f"articles: {len(feed.articles)}")
     return 0
 
 

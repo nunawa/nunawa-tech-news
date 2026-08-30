@@ -1,10 +1,17 @@
+from datetime import UTC, datetime
+
 import pytest
 from pydantic import SecretStr
 
 from src.adapters.aiohttp_fetcher import AiohttpFeedFetcher
+from src.adapters.cloudflare_deployer import CloudflareDeployTrigger
 from src.adapters.feed_parser import FeedparserParser
+from src.adapters.openrouter_summarizer import OpenRouterSummarizer
 from src.adapters.qdrant_store import QdrantStore
+from src.adapters.r2_storage import R2Storage
 from src.config.feeds import FEED_URLS
+from src.config.interests import INTERESTS
+from src.domain.models import CuratedFeed
 from src.main import main
 from src.usecases.collect import CollectResult, FailedFeed
 
@@ -16,6 +23,14 @@ class FakeSettings:
     lm_studio_base_url = "http://localhost:1234/v1"
     lm_studio_api_key = SecretStr("test")
     embedding_dimensions = 1024
+    openrouter_api_key = "test"
+    summary_model = "test/summary"
+    fallback_model = "test/fallback"
+    s3_endpoint = "https://s3.example"
+    s3_bucket = "technews-feed"
+    aws_access_key_id = "id"
+    aws_secret_access_key = "secret"
+    cloudflare_deploy_hook_url = "https://deploy.example/hook"
 
 
 class FakeCollectArticles:
@@ -36,6 +51,44 @@ class FakeCollectArticles:
             failed_feeds=(
                 FailedFeed(url="https://example.com/", reason="RuntimeError: boom"),
             ),
+        )
+
+
+class FakeChatOpenRouter:
+    def __init__(self, **kwargs: object) -> None:
+        self.kwargs = kwargs
+
+
+class FakeSummarizeArticles:
+    def __init__(
+        self,
+        store: object,
+        summarizer: object,
+        storage: object,
+        deployer: object,
+    ) -> None:
+        self.store = store
+        self.summarizer = summarizer
+        self.storage = storage
+        self.deployer = deployer
+        self.interests: object | None = None
+        self.now: datetime | None = None
+
+    async def execute(self, interests: object, now: datetime) -> CuratedFeed:
+        self.interests = interests
+        self.now = now
+        return CuratedFeed.model_validate(
+            {
+                "articles": [
+                    {
+                        "title": "t",
+                        "originalTitle": "T",
+                        "link": "https://real-site.example/1",
+                        "publishDate": "2024-01-01T00:00:00+00:00",
+                        "content": "c",
+                    }
+                ]
+            }
         )
 
 
@@ -87,8 +140,38 @@ def test_collect_wires_adapters_and_prints_result(
     assert captured.err == "failed: https://example.com/\nreason: RuntimeError: boom\n"
 
 
-def test_summarize_exits_unimplemented(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["summarize"]) == 1
+def test_summarize_wires_adapters_and_prints_result(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    created: list[FakeSummarizeArticles] = []
+
+    def summarize_articles(
+        store: object,
+        summarizer: object,
+        storage: object,
+        deployer: object,
+    ) -> FakeSummarizeArticles:
+        usecase = FakeSummarizeArticles(store, summarizer, storage, deployer)
+        created.append(usecase)
+        return usecase
+
+    monkeypatch.setattr("src.main.Settings", FakeSettings)
+    monkeypatch.setattr("src.main.SummarizeArticles", summarize_articles)
+    monkeypatch.setattr("src.main.ChatOpenRouter", FakeChatOpenRouter)
+
+    assert main(["summarize"]) == 0
+
+    assert len(created) == 1
+    usecase = created[0]
+    assert isinstance(usecase.store, QdrantStore)
+    assert isinstance(usecase.summarizer, OpenRouterSummarizer)
+    assert isinstance(usecase.storage, R2Storage)
+    assert isinstance(usecase.deployer, CloudflareDeployTrigger)
+    assert usecase.interests == INTERESTS
+    assert usecase.now is not None
+    assert usecase.now.tzinfo is UTC
+
     captured = capsys.readouterr()
-    assert captured.out == ""
-    assert "summarize is not implemented" in captured.err
+    assert captured.out == "articles: 1\n"
+    assert captured.err == ""

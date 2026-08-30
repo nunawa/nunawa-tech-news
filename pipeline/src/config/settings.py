@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     lm_studio_api_key: SecretStr
     embedding_model: str = "harrier-oss-v1-0.6b"
     embedding_dimensions: int = 1024
-    openrouter_api_key: str
+    openrouter_api_key: SecretStr
     summary_model: str = "deepseek/deepseek-v4-flash-0731"
     fallback_model: str = "nvidia/nemotron-3-super-120b-a12b"
     s3_endpoint: str
