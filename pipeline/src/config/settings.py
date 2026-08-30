@@ -15,8 +15,8 @@ class Settings(BaseSettings):
     embedding_model: str = "harrier-oss-v1-0.6b"
     embedding_dimensions: int = 1024
     openrouter_api_key: SecretStr
-    summary_model: str = "deepseek/deepseek-v4-flash-0731"
-    fallback_model: str = "nvidia/nemotron-3-super-120b-a12b"
+    summary_model: str = "z-ai/glm-5.3-flash"
+    fallback_model: str = "deepseek/deepseek-v4-flash-0731"
     s3_endpoint: str
     s3_bucket: str = "technews-feed"
     aws_access_key_id: str
