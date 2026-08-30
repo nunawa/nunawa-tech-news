@@ -53,7 +53,7 @@ def _qdrant_store(settings: Settings) -> QdrantStore:
             dimensions=settings.embedding_dimensions,
             check_embedding_ctx_length=False,
         ),
-        collection_name="tech-news-test",
+        vector_size=settings.embedding_dimensions,
     )
 
 
