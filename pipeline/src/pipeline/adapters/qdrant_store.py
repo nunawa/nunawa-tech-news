@@ -14,7 +14,7 @@ from qdrant_client.http.models import (
     VectorParams,
 )
 
-from src.domain.models import RssArticle
+from pipeline.domain.models import RssArticle
 
 CHUNK_SIZE = 512
 CHUNK_OVERLAP = 77

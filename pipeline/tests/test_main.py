@@ -3,17 +3,17 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import SecretStr
 
-from src.adapters.aiohttp_fetcher import AiohttpFeedFetcher
-from src.adapters.cloudflare_deployer import CloudflareDeployTrigger
-from src.adapters.feed_parser import FeedparserParser
-from src.adapters.openrouter_summarizer import OpenRouterSummarizer
-from src.adapters.qdrant_store import QdrantStore
-from src.adapters.r2_storage import R2Storage
-from src.config.feeds import FEED_URLS
-from src.config.interests import INTERESTS
-from src.domain.models import CuratedFeed
-from src.main import main
-from src.usecases.collect import CollectResult, FailedFeed
+from pipeline import main
+from pipeline.adapters.aiohttp_fetcher import AiohttpFeedFetcher
+from pipeline.adapters.cloudflare_deployer import CloudflareDeployTrigger
+from pipeline.adapters.feed_parser import FeedparserParser
+from pipeline.adapters.openrouter_summarizer import OpenRouterSummarizer
+from pipeline.adapters.qdrant_store import QdrantStore
+from pipeline.adapters.r2_storage import R2Storage
+from pipeline.config.feeds import FEED_URLS
+from pipeline.config.interests import INTERESTS
+from pipeline.domain.models import CuratedFeed
+from pipeline.usecases.collect import CollectResult, FailedFeed
 
 
 class FakeSettings:
@@ -123,8 +123,8 @@ def test_collect_wires_adapters_and_prints_result(
         created.append(usecase)
         return usecase
 
-    monkeypatch.setattr("src.main.Settings", FakeSettings)
-    monkeypatch.setattr("src.main.CollectArticles", collect_articles)
+    monkeypatch.setattr("pipeline.Settings", FakeSettings)
+    monkeypatch.setattr("pipeline.CollectArticles", collect_articles)
 
     assert main(["collect"]) == 0
 
@@ -156,9 +156,9 @@ def test_summarize_wires_adapters_and_prints_result(
         created.append(usecase)
         return usecase
 
-    monkeypatch.setattr("src.main.Settings", FakeSettings)
-    monkeypatch.setattr("src.main.SummarizeArticles", summarize_articles)
-    monkeypatch.setattr("src.main.ChatOpenRouter", FakeChatOpenRouter)
+    monkeypatch.setattr("pipeline.Settings", FakeSettings)
+    monkeypatch.setattr("pipeline.SummarizeArticles", summarize_articles)
+    monkeypatch.setattr("pipeline.ChatOpenRouter", FakeChatOpenRouter)
 
     assert main(["summarize"]) == 0
 

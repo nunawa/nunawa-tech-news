@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import HttpUrl
 
-from src.domain.models import CuratedFeed, Interest, RssArticle
-from src.usecases.summarize import SummarizeArticles
+from pipeline.domain.models import CuratedFeed, Interest, RssArticle
+from pipeline.usecases.summarize import SummarizeArticles
 
 
 class FakeStore:

@@ -4,8 +4,8 @@ from langchain_core.embeddings import Embeddings
 from pydantic import HttpUrl
 from qdrant_client import QdrantClient
 
-from src.adapters.qdrant_store import QdrantStore
-from src.domain.models import RssArticle
+from pipeline.adapters.qdrant_store import QdrantStore
+from pipeline.domain.models import RssArticle
 
 COLLECTION = "test-tech-news"
 VECTOR_SIZE = 8

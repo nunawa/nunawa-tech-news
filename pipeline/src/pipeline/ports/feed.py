@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from src.domain.models import RssArticle
+from pipeline.domain.models import RssArticle
 
 
 class FeedFetcher(Protocol):

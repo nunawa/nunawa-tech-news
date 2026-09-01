@@ -1,4 +1,4 @@
-from src.domain.models import Interest
+from pipeline.domain.models import Interest
 
 INTERESTS: list[Interest] = [
     Interest(

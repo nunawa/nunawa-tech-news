@@ -1,10 +1,10 @@
 from datetime import datetime, timedelta
 
-from src.domain.models import CuratedFeed, Interest, RssArticle
-from src.ports.deployer import DeployTrigger
-from src.ports.llm import Summarizer
-from src.ports.storage import ObjectStorage
-from src.ports.vector_store import VectorStore
+from pipeline.domain.models import CuratedFeed, Interest, RssArticle
+from pipeline.ports.deployer import DeployTrigger
+from pipeline.ports.llm import Summarizer
+from pipeline.ports.storage import ObjectStorage
+from pipeline.ports.vector_store import VectorStore
 
 SEARCH_WINDOW = timedelta(days=14)
 SEARCH_K = 10

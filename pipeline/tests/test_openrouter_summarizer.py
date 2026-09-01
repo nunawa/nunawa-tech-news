@@ -7,8 +7,8 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables import RunnableLambda
 from pydantic import HttpUrl
 
-from src.adapters.openrouter_summarizer import OpenRouterSummarizer
-from src.domain.models import CuratedFeed, RssArticle
+from pipeline.adapters.openrouter_summarizer import OpenRouterSummarizer
+from pipeline.domain.models import CuratedFeed, RssArticle
 
 
 class FakeStructuredChatModel(BaseChatModel):

@@ -2,8 +2,8 @@ from datetime import UTC, datetime
 
 from pydantic import HttpUrl
 
-from src.domain.models import RssArticle
-from src.usecases.collect import CollectArticles
+from pipeline.domain.models import RssArticle
+from pipeline.usecases.collect import CollectArticles
 
 
 class FakeFetcher:

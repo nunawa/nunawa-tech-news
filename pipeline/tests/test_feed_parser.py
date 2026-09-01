@@ -1,6 +1,9 @@
 from datetime import UTC, datetime
 
-from src.adapters.feed_parser import MAX_CONTENT_LENGTH, FeedparserParser
+from pipeline.adapters.feed_parser import (
+    MAX_CONTENT_LENGTH,
+    FeedparserParser,
+)
 
 RSS_WITH_ENCODED = b"""<?xml version="1.0"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">

@@ -9,17 +9,17 @@ from langchain_openai import OpenAIEmbeddings
 from langchain_openrouter import ChatOpenRouter
 from qdrant_client import QdrantClient
 
-from src.adapters.aiohttp_fetcher import AiohttpFeedFetcher
-from src.adapters.cloudflare_deployer import CloudflareDeployTrigger
-from src.adapters.feed_parser import FeedparserParser
-from src.adapters.openrouter_summarizer import OpenRouterSummarizer
-from src.adapters.qdrant_store import QdrantStore
-from src.adapters.r2_storage import R2Storage
-from src.config.feeds import FEED_URLS
-from src.config.interests import INTERESTS
-from src.config.settings import Settings
-from src.usecases.collect import CollectArticles, CollectResult
-from src.usecases.summarize import SummarizeArticles
+from pipeline.adapters.aiohttp_fetcher import AiohttpFeedFetcher
+from pipeline.adapters.cloudflare_deployer import CloudflareDeployTrigger
+from pipeline.adapters.feed_parser import FeedparserParser
+from pipeline.adapters.openrouter_summarizer import OpenRouterSummarizer
+from pipeline.adapters.qdrant_store import QdrantStore
+from pipeline.adapters.r2_storage import R2Storage
+from pipeline.config.feeds import FEED_URLS
+from pipeline.config.interests import INTERESTS
+from pipeline.config.settings import Settings
+from pipeline.usecases.collect import CollectArticles, CollectResult
+from pipeline.usecases.summarize import SummarizeArticles
 
 
 def main(argv: Sequence[str] | None = None) -> int:

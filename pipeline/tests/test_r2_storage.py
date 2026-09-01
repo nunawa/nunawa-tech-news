@@ -4,7 +4,7 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from src.adapters.r2_storage import R2Storage
+from pipeline.adapters.r2_storage import R2Storage
 
 BUCKET = "test-bucket"
 

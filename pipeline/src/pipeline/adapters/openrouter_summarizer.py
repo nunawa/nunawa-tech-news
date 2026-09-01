@@ -9,9 +9,12 @@ from langchain_core.prompts import (
 )
 from langchain_core.runnables import Runnable, RunnablePassthrough
 
-from src.config.interests import INTERESTS
-from src.config.summarize_prompt import build_human_prompt, build_system_prompt
-from src.domain.models import CuratedFeed, RssArticle
+from pipeline.config.interests import INTERESTS
+from pipeline.config.summarize_prompt import (
+    build_human_prompt,
+    build_system_prompt,
+)
+from pipeline.domain.models import CuratedFeed, RssArticle
 
 
 class OpenRouterSummarizer:

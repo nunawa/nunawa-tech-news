@@ -7,7 +7,7 @@ from typing import Any, override
 import feedparser
 from pydantic import HttpUrl, ValidationError
 
-from src.domain.models import RssArticle
+from pipeline.domain.models import RssArticle
 
 MAX_CONTENT_LENGTH = 10_000
 

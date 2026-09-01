@@ -2,9 +2,9 @@ from dataclasses import dataclass
 
 import aiohttp
 
-from src.domain.models import RssArticle
-from src.ports.feed import FeedFetcher, FeedParser
-from src.ports.vector_store import VectorStore
+from pipeline.domain.models import RssArticle
+from pipeline.ports.feed import FeedFetcher, FeedParser
+from pipeline.ports.vector_store import VectorStore
 
 
 @dataclass(frozen=True)

@@ -7,7 +7,7 @@ import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 
-from src.adapters.aiohttp_fetcher import AiohttpFeedFetcher
+from pipeline.adapters.aiohttp_fetcher import AiohttpFeedFetcher
 
 type Handler = Callable[[web.Request], Coroutine[Any, Any, web.StreamResponse]]
 

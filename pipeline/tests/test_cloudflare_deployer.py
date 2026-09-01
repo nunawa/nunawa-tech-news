@@ -3,7 +3,7 @@ import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 
-from src.adapters.cloudflare_deployer import CloudflareDeployTrigger
+from pipeline.adapters.cloudflare_deployer import CloudflareDeployTrigger
 
 
 async def test_trigger_posts_to_deploy_hook_url() -> None:
