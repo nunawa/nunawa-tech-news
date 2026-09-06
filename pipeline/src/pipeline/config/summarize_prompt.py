@@ -6,8 +6,9 @@ The system prompt and the human prompt template mirror the n8n
 
 import json
 
-from pipeline.domain.models import Interest, RssArticle
 from pydantic import RootModel
+
+from pipeline.domain.models import Interest, RssArticle
 
 SYSTEM_PROMPT = """\
 You are curating technical news for software engineers. Help readers decide which articles are worth reading. Summarize only enough to judge relevance, not to replace the article.
