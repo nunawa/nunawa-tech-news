@@ -7,6 +7,7 @@ The system prompt and the human prompt template mirror the n8n
 import json
 
 from pipeline.domain.models import Interest, RssArticle
+from pydantic import RootModel
 
 SYSTEM_PROMPT = """\
 You are curating technical news for software engineers. Help readers decide which articles are worth reading. Summarize only enough to judge relevance, not to replace the article.
@@ -66,15 +67,6 @@ def _interests_json(interests: list[Interest]) -> str:
 
 
 def _articles_json(articles: list[RssArticle]) -> str:
-    return json.dumps(
-        [
-            {
-                "title": article.title,
-                "link": str(article.link),
-                "publishDate": article.published_at.isoformat(),
-                "pageContent": article.content,
-            }
-            for article in articles
-        ],
-        ensure_ascii=False,
-    )
+    RssArticles = RootModel[list[RssArticle]]
+    rss_articles = RssArticles(articles)
+    return rss_articles.model_dump_json(ensure_ascii=False)
