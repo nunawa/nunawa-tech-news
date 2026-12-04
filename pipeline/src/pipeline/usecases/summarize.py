@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from pipeline.domain.models import CuratedFeed, Interest, RssArticle
+from pipeline.domain.models import ArticleSearchHit, CuratedFeed, Interest
 from pipeline.ports.deployer import DeployTrigger
 from pipeline.ports.llm import Summarizer
 from pipeline.ports.storage import ObjectStorage
@@ -28,7 +28,7 @@ class SummarizeArticles:
     async def execute(self, interests: list[Interest], now: datetime) -> CuratedFeed:
         self._store.ensure_collection()
         since = now - SEARCH_WINDOW
-        candidates: list[RssArticle] = []
+        candidates: list[ArticleSearchHit] = []
         for interest in interests:
             candidates.extend(
                 self._store.search(interest.search_prompt, since, SEARCH_K)

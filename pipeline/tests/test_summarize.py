@@ -3,12 +3,14 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import HttpUrl
 
-from pipeline.domain.models import CuratedFeed, Interest, RssArticle
+from pipeline.domain.models import ArticleSearchHit, CuratedFeed, Interest, RssArticle
 from pipeline.usecases.summarize import SummarizeArticles
 
 
 class FakeStore:
-    def __init__(self, results: dict[str, list[RssArticle]] | None = None) -> None:
+    def __init__(
+        self, results: dict[str, list[ArticleSearchHit]] | None = None
+    ) -> None:
         self.results = results or {}
         self.ensured = False
         self.deleted = False
@@ -23,7 +25,9 @@ class FakeStore:
     def add(self, articles: list[RssArticle]) -> None:
         raise NotImplementedError
 
-    def search(self, prompt: str, since: datetime, k: int = 10) -> list[RssArticle]:
+    def search(
+        self, prompt: str, since: datetime, k: int = 10
+    ) -> list[ArticleSearchHit]:
         self.searches.append((prompt, since, k))
         return list(self.results.get(prompt, []))
 
@@ -34,10 +38,12 @@ class FakeStore:
 class FakeSummarizer:
     def __init__(self, feed: CuratedFeed) -> None:
         self.feed = feed
-        self.candidates: list[RssArticle] | None = None
+        self.candidates: list[ArticleSearchHit] | None = None
         self.now: datetime | None = None
 
-    def summarize(self, candidates: list[RssArticle], now: datetime) -> CuratedFeed:
+    def summarize(
+        self, candidates: list[ArticleSearchHit], now: datetime
+    ) -> CuratedFeed:
         self.candidates = candidates
         self.now = now
         return self.feed
@@ -63,12 +69,12 @@ class FakeDeployer:
         self.triggered += 1
 
 
-def _article(link: str, title: str = "T") -> RssArticle:
-    return RssArticle(
+def _hit(link: str, title: str = "T") -> ArticleSearchHit:
+    return ArticleSearchHit(
         title=title,
         link=HttpUrl(link),
         published_at=datetime(2024, 1, 1, tzinfo=UTC),
-        content="body",
+        chunk_text="body",
     )
 
 
@@ -93,8 +99,8 @@ def _feed(
 
 async def test_searches_each_interest_and_publishes() -> None:
     now = datetime(2024, 1, 15, tzinfo=UTC)
-    a = _article("https://news.example/1", title="A")
-    b = _article("https://news.example/2", title="B")
+    a = _hit("https://news.example/1", title="A")
+    b = _hit("https://news.example/2", title="B")
     interests = [
         Interest(name="A", search_prompt="prompt-a"),
         Interest(name="B", search_prompt="prompt-b"),

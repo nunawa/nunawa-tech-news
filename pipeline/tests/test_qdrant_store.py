@@ -5,7 +5,7 @@ from pydantic import HttpUrl
 from qdrant_client import QdrantClient
 
 from pipeline.adapters.qdrant_store import QdrantStore
-from pipeline.domain.models import RssArticle
+from pipeline.domain.models import ArticleSearchHit, RssArticle
 
 COLLECTION = "test-tech-news"
 VECTOR_SIZE = 8
@@ -85,19 +85,21 @@ def test_add_stores_metadata() -> None:
     assert metadata["publishDate"] == "2024-01-01T00:00:00+00:00"
 
 
-def test_search_returns_articles_as_rss_article() -> None:
+def test_search_returns_article_search_hit() -> None:
     store, _ = _store()
     store.ensure_collection()
     store.add([_article(title="Fresh", content="recent body")])
 
     results = store.search("query", since=datetime(2023, 1, 1, tzinfo=UTC), k=10)
 
-    assert len(results) == 1
-    article = results[0]
-    assert article.title == "Fresh"
-    assert str(article.link) == "https://example.com/hello"
-    assert article.published_at == datetime(2024, 1, 1, tzinfo=UTC)
-    assert "recent body" in article.content
+    assert results == [
+        ArticleSearchHit(
+            title="Fresh",
+            link=HttpUrl("https://example.com/hello"),
+            published_at=datetime(2024, 1, 1, tzinfo=UTC),
+            chunk_text="# Fresh\n\nrecent body",
+        )
+    ]
 
 
 def test_search_filters_out_articles_older_than_since() -> None:

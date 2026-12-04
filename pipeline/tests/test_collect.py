@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from pydantic import HttpUrl
 
-from pipeline.domain.models import RssArticle
+from pipeline.domain.models import ArticleSearchHit, RssArticle
 from pipeline.usecases.collect import CollectArticles
 
 
@@ -46,7 +46,9 @@ class FakeStore:
         self.added.extend(articles)
         self.existing.update(str(article.link) for article in articles)
 
-    def search(self, prompt: str, since: datetime, k: int = 10) -> list[RssArticle]:
+    def search(
+        self, prompt: str, since: datetime, k: int = 10
+    ) -> list[ArticleSearchHit]:
         raise NotImplementedError
 
     def delete_collection(self) -> None:

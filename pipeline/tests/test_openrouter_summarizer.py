@@ -8,7 +8,7 @@ from langchain_core.runnables import RunnableLambda
 from pydantic import HttpUrl
 
 from pipeline.adapters.openrouter_summarizer import OpenRouterSummarizer
-from pipeline.domain.models import CuratedFeed, RssArticle
+from pipeline.domain.models import ArticleSearchHit, CuratedFeed
 
 
 class FakeStructuredChatModel(BaseChatModel):
@@ -52,19 +52,19 @@ def _feed(count: int = 10) -> CuratedFeed:
     )
 
 
-def _article(link: str, title: str = "T") -> RssArticle:
-    return RssArticle(
+def _hit(link: str, title: str = "T") -> ArticleSearchHit:
+    return ArticleSearchHit(
         title=title,
         link=HttpUrl(link),
         published_at=datetime(2024, 1, 1, tzinfo=UTC),
-        content="body",
+        chunk_text="body",
     )
 
 
 def test_summarize_returns_curated_feed() -> None:
     model = FakeStructuredChatModel(feed=_feed())
     summarizer = OpenRouterSummarizer(model, model)
-    candidates = [_article("https://example.com/x")]
+    candidates = [_hit("https://example.com/x")]
 
     feed = summarizer.summarize(candidates, datetime(2024, 1, 15, tzinfo=UTC))
 
@@ -74,11 +74,12 @@ def test_summarize_returns_curated_feed() -> None:
 def test_summarize_sends_candidates_and_interests_to_llm() -> None:
     model = FakeStructuredChatModel(feed=_feed())
     summarizer = OpenRouterSummarizer(model, model)
-    candidates = [_article("https://example.com/x", title="Candidate Title")]
+    candidates = [_hit("https://example.com/x", title="Candidate Title")]
 
     summarizer.summarize(candidates, datetime(2024, 1, 15, tzinfo=UTC))
 
     assert model.received_prompt is not None
     assert "Candidate Title" in model.received_prompt
+    assert '"chunk_text":"body"' in model.received_prompt
     assert "LLM Model Release" in model.received_prompt  # interest name
     assert "2024-01-15" in model.received_prompt  # today

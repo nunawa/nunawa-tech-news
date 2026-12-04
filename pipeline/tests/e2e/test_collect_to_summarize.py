@@ -29,7 +29,7 @@ from pipeline.adapters.qdrant_store import QdrantStore
 from pipeline.config.interests import INTERESTS
 from pipeline.config.settings import Settings
 from pipeline.config.summarize_prompt import build_human_prompt, build_system_prompt
-from pipeline.domain.models import CuratedFeed, RssArticle
+from pipeline.domain.models import ArticleSearchHit, CuratedFeed
 from pipeline.usecases.collect import CollectArticles
 from pipeline.usecases.summarize import SEARCH_K, SEARCH_WINDOW, SummarizeArticles
 
@@ -73,9 +73,11 @@ class _CapturingSummarizer:
 
     def __init__(self, real: OpenRouterSummarizer) -> None:
         self._real = real
-        self.candidates: list[RssArticle] | None = None
+        self.candidates: list[ArticleSearchHit] | None = None
 
-    def summarize(self, candidates: list[RssArticle], now: datetime) -> CuratedFeed:
+    def summarize(
+        self, candidates: list[ArticleSearchHit], now: datetime
+    ) -> CuratedFeed:
         self.candidates = list(candidates)
         return self._real.summarize(candidates, now)
 
@@ -152,20 +154,20 @@ async def test_collect_to_summarize_e2e(
 
     # ベクトル化され、検索できること
     since = now - SEARCH_WINDOW
-    hits: list[RssArticle] = []
+    hits: list[ArticleSearchHit] = []
     for interest in INTERESTS:
         found = e2e_store.search(interest.search_prompt, since, SEARCH_K)
         hits.extend(found)
     assert len(hits) > 0, "Qdrantへのベクトル化・検索結果が0件"
 
-    # パース後のデータ形式検証
+    # 検索ヒットのデータ形式検証
     for article in hits:
         assert article.title.strip() != ""
         assert str(article.link).startswith("http")
         assert article.published_at.tzinfo is not None
-        assert article.content.strip() != ""
-        assert len(article.content) <= MAX_CONTENT_LENGTH
-        assert _TAG_RE.search(article.content) is None, (
+        assert article.chunk_text.strip() != ""
+        assert len(article.chunk_text) <= MAX_CONTENT_LENGTH
+        assert _TAG_RE.search(article.chunk_text) is None, (
             f"HTMLタグが残っている: {article.link}"
         )
     _dump(
@@ -176,7 +178,7 @@ async def test_collect_to_summarize_e2e(
                     "title": a.title,
                     "link": str(a.link),
                     "published_at": a.published_at.isoformat(),
-                    "content": a.content[:500],
+                    "chunk_text": a.chunk_text[:500],
                 }
                 for a in hits
             ],

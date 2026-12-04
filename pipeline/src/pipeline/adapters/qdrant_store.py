@@ -14,7 +14,7 @@ from qdrant_client.http.models import (
     VectorParams,
 )
 
-from pipeline.domain.models import RssArticle
+from pipeline.domain.models import ArticleSearchHit, RssArticle
 
 CHUNK_SIZE = 512
 CHUNK_OVERLAP = 77
@@ -89,7 +89,9 @@ class QdrantStore:
         chunks = splitter.split_documents(documents)
         self._store().add_documents(chunks, batch_size=EMBEDDING_BATCH_SIZE)
 
-    def search(self, prompt: str, since: datetime, k: int = 10) -> list[RssArticle]:
+    def search(
+        self, prompt: str, since: datetime, k: int = 10
+    ) -> list[ArticleSearchHit]:
         documents = self._store().similarity_search(
             prompt,
             k=k,
@@ -102,7 +104,7 @@ class QdrantStore:
                 ]
             ),
         )
-        return [_to_article(document) for document in documents]
+        return [_to_search_hit(document) for document in documents]
 
     def delete_collection(self) -> None:
         if self._client.collection_exists(self._collection_name):
@@ -115,11 +117,11 @@ class QdrantStore:
         return self._vector_store
 
 
-def _to_article(document: Document) -> RssArticle:
+def _to_search_hit(document: Document) -> ArticleSearchHit:
     metadata = document.metadata
-    return RssArticle(
+    return ArticleSearchHit(
         title=metadata["title"],
         link=metadata["link"],
         published_at=datetime.fromisoformat(metadata["publishDate"]),
-        content=document.page_content,
+        chunk_text=document.page_content,
     )

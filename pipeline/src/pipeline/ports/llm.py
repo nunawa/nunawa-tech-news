@@ -1,8 +1,10 @@
 from datetime import datetime
 from typing import Protocol
 
-from pipeline.domain.models import CuratedFeed, RssArticle
+from pipeline.domain.models import ArticleSearchHit, CuratedFeed
 
 
 class Summarizer(Protocol):
-    def summarize(self, candidates: list[RssArticle], now: datetime) -> CuratedFeed: ...
+    def summarize(
+        self, candidates: list[ArticleSearchHit], now: datetime
+    ) -> CuratedFeed: ...

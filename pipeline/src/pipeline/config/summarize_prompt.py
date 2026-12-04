@@ -8,7 +8,7 @@ import json
 
 from pydantic import RootModel
 
-from pipeline.domain.models import Interest, RssArticle
+from pipeline.domain.models import ArticleSearchHit, Interest
 
 SYSTEM_PROMPT = """\
 You are curating technical news for software engineers. Help readers decide which articles are worth reading. Summarize only enough to judge relevance, not to replace the article.
@@ -45,6 +45,7 @@ HUMAN_PROMPT_TEMPLATE = """\
 Topics of interest: {interests}
 
 Select from the following articles.
+`chunk_text` is a matching excerpt from the article's feed entry.
 
 ---
 
@@ -56,7 +57,9 @@ def build_system_prompt(today: str, count: int) -> str:
     return SYSTEM_PROMPT.format(today=today, count=count)
 
 
-def build_human_prompt(interests: list[Interest], articles: list[RssArticle]) -> str:
+def build_human_prompt(
+    interests: list[Interest], articles: list[ArticleSearchHit]
+) -> str:
     return HUMAN_PROMPT_TEMPLATE.format(
         interests=_interests_json(interests),
         articles=_articles_json(articles),
@@ -67,7 +70,7 @@ def _interests_json(interests: list[Interest]) -> str:
     return json.dumps([interest.name for interest in interests], ensure_ascii=False)
 
 
-def _articles_json(articles: list[RssArticle]) -> str:
-    RssArticles = RootModel[list[RssArticle]]
-    rss_articles = RssArticles(articles)
-    return rss_articles.model_dump_json(ensure_ascii=False)
+def _articles_json(articles: list[ArticleSearchHit]) -> str:
+    return RootModel[list[ArticleSearchHit]](articles).model_dump_json(
+        ensure_ascii=False
+    )

@@ -19,6 +19,14 @@ class RssArticle:
     content: str
 
 
+@pydantic_dataclass(frozen=True)
+class ArticleSearchHit:
+    title: str
+    link: HttpUrl
+    published_at: AwareDatetime
+    chunk_text: str
+
+
 class CuratedArticle(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 

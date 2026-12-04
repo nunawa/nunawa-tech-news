@@ -14,7 +14,7 @@ from pipeline.config.summarize_prompt import (
     build_human_prompt,
     build_system_prompt,
 )
-from pipeline.domain.models import CuratedFeed, RssArticle
+from pipeline.domain.models import ArticleSearchHit, CuratedFeed
 
 
 class OpenRouterSummarizer:
@@ -29,7 +29,9 @@ class OpenRouterSummarizer:
         self._fallback_model = fallback_model
         self._output_count = output_count
 
-    def summarize(self, candidates: list[RssArticle], now: datetime) -> CuratedFeed:
+    def summarize(
+        self, candidates: list[ArticleSearchHit], now: datetime
+    ) -> CuratedFeed:
         chain = self._build_chain()
         feed = chain.invoke(
             {
