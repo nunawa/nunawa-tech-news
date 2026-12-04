@@ -179,6 +179,7 @@ async def test_collect_to_summarize_e2e(
                     "link": str(a.link),
                     "published_at": a.published_at.isoformat(),
                     "chunk_text": a.chunk_text[:500],
+                    "feed_title": a.feed_title,
                 }
                 for a in hits
             ],

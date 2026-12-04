@@ -55,12 +55,15 @@ class FakeStore:
         raise NotImplementedError
 
 
-def _article(link: str, title: str = "T") -> RssArticle:
+def _article(
+    link: str, title: str = "T", *, feed_title: str | None = None
+) -> RssArticle:
     return RssArticle(
         title=title,
         link=HttpUrl(link),
         published_at=datetime(2024, 1, 1, tzinfo=UTC),
         content="body",
+        feed_title=feed_title,
     )
 
 
@@ -86,8 +89,9 @@ async def test_adds_only_new_articles() -> None:
 
 
 async def test_deduplicates_same_link_across_feeds() -> None:
-    shared = _article("https://example.com/shared")
-    other = _article("https://example.com/other")
+    first = _article("https://example.com/shared", feed_title="First Feed")
+    duplicate = _article("https://example.com/shared", feed_title="Second Feed")
+    other = _article("https://example.com/other", feed_title="Second Feed")
     store = FakeStore()
     usecase = CollectArticles(
         FakeFetcher(
@@ -96,13 +100,13 @@ async def test_deduplicates_same_link_across_feeds() -> None:
                 "https://feed.example/2": b"two",
             }
         ),
-        FakeParser({b"one": [shared], b"two": [shared, other]}),
+        FakeParser({b"one": [first], b"two": [duplicate, other]}),
         store,
     )
 
     result = await usecase.execute(["https://feed.example/1", "https://feed.example/2"])
 
-    assert store.added == [shared, other]
+    assert store.added == [first, other]
     assert result.parsed == 3
     assert result.added == 2
     assert result.skipped == 1

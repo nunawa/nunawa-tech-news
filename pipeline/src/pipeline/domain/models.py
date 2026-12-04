@@ -17,6 +17,7 @@ class RssArticle:
     link: HttpUrl
     published_at: AwareDatetime
     content: str
+    feed_title: str | None = None
 
 
 @pydantic_dataclass(frozen=True)
@@ -25,6 +26,7 @@ class ArticleSearchHit:
     link: HttpUrl
     published_at: AwareDatetime
     chunk_text: str
+    feed_title: str | None = None
 
 
 class CuratedArticle(BaseModel):

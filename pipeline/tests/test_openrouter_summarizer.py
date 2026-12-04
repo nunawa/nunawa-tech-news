@@ -52,12 +52,15 @@ def _feed(count: int = 10) -> CuratedFeed:
     )
 
 
-def _hit(link: str, title: str = "T") -> ArticleSearchHit:
+def _hit(
+    link: str, title: str = "T", *, feed_title: str | None = None
+) -> ArticleSearchHit:
     return ArticleSearchHit(
         title=title,
         link=HttpUrl(link),
         published_at=datetime(2024, 1, 1, tzinfo=UTC),
         chunk_text="body",
+        feed_title=feed_title,
     )
 
 
@@ -74,12 +77,19 @@ def test_summarize_returns_curated_feed() -> None:
 def test_summarize_sends_candidates_and_interests_to_llm() -> None:
     model = FakeStructuredChatModel(feed=_feed())
     summarizer = OpenRouterSummarizer(model, model)
-    candidates = [_hit("https://example.com/x", title="Candidate Title")]
+    candidates = [
+        _hit(
+            "https://example.com/x", title="Candidate Title", feed_title="Example Feed"
+        ),
+        _hit("https://example.com/y"),
+    ]
 
     summarizer.summarize(candidates, datetime(2024, 1, 15, tzinfo=UTC))
 
     assert model.received_prompt is not None
     assert "Candidate Title" in model.received_prompt
     assert '"chunk_text":"body"' in model.received_prompt
+    assert '"feed_title":"Example Feed"' in model.received_prompt
+    assert model.received_prompt.count('"feed_title":') == 1
     assert "LLM Model Release" in model.received_prompt  # interest name
     assert "2024-01-15" in model.received_prompt  # today

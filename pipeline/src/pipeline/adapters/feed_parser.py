@@ -15,15 +15,16 @@ MAX_CONTENT_LENGTH = 10_000
 class FeedparserParser:
     def parse(self, data: bytes) -> list[RssArticle]:
         parsed = feedparser.parse(data)
+        feed_title = str(parsed.feed.get("title") or "").strip() or None
         articles: list[RssArticle] = []
         for entry in parsed.entries:
-            article = _to_article(entry)
+            article = _to_article(entry, feed_title)
             if article is not None:
                 articles.append(article)
         return articles
 
 
-def _to_article(entry: dict[str, Any]) -> RssArticle | None:
+def _to_article(entry: dict[str, Any], feed_title: str | None) -> RssArticle | None:
     title = str(entry.get("title") or "").strip()
     link = str(entry.get("link") or "").strip()
     published_at = _published_at(entry)
@@ -36,6 +37,7 @@ def _to_article(entry: dict[str, Any]) -> RssArticle | None:
             link=HttpUrl(link),
             published_at=published_at,
             content=content,
+            feed_title=feed_title,
         )
     except ValidationError:
         return None

@@ -78,6 +78,7 @@ class QdrantStore:
                     "title": article.title,
                     "publishDate": article.published_at.isoformat(),
                     "link": str(article.link),
+                    "feedTitle": article.feed_title,
                 },
             )
             for article in articles
@@ -124,4 +125,5 @@ def _to_search_hit(document: Document) -> ArticleSearchHit:
         link=metadata["link"],
         published_at=datetime.fromisoformat(metadata["publishDate"]),
         chunk_text=document.page_content,
+        feed_title=metadata.get("feedTitle"),
     )

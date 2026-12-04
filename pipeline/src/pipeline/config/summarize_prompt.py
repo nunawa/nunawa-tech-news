@@ -46,6 +46,7 @@ Topics of interest: {interests}
 
 Select from the following articles.
 `chunk_text` is a matching excerpt from the article's feed entry.
+When present, `feed_title` names the RSS or Atom feed that carried the entry and may differ from the article's original publisher.
 
 ---
 
@@ -72,5 +73,5 @@ def _interests_json(interests: list[Interest]) -> str:
 
 def _articles_json(articles: list[ArticleSearchHit]) -> str:
     return RootModel[list[ArticleSearchHit]](articles).model_dump_json(
-        ensure_ascii=False
+        ensure_ascii=False, exclude_none=True
     )

@@ -36,7 +36,7 @@ RSS_WITH_DESCRIPTION = b"""<?xml version="1.0"?>
 
 ATOM = b"""<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>Feed</title>
+  <title>Atom Feed</title>
   <entry>
     <title>Atom Title</title>
     <link href="https://example.com/atom"/>
@@ -90,6 +90,7 @@ def test_prefers_content_encoded_and_strips_tags() -> None:
     assert str(articles[0].link) == "https://example.com/encoded"
     assert articles[0].published_at == datetime(2024, 1, 1, tzinfo=UTC)
     assert articles[0].content == "Hello world"
+    assert articles[0].feed_title == "Feed"
 
 
 def test_falls_back_to_description() -> None:
@@ -109,6 +110,16 @@ def test_parses_atom() -> None:
     assert str(articles[0].link) == "https://example.com/atom"
     assert articles[0].published_at == datetime(2024, 2, 1, 12, 0, tzinfo=UTC)
     assert articles[0].content == "atom summary"
+    assert articles[0].feed_title == "Atom Feed"
+
+
+def test_keeps_articles_from_feed_without_title() -> None:
+    feed = RSS_WITH_DESCRIPTION.replace(b"<title>Feed</title>", b"")
+
+    articles = FeedparserParser().parse(feed)
+
+    assert len(articles) == 1
+    assert articles[0].feed_title is None
 
 
 def test_drops_entries_missing_required_fields() -> None:
