@@ -50,58 +50,52 @@ const nextDeliveryDate = uploadedAt
 
 <Layout description="海外テック記事の日本語サマリを配信するニュースサイト">
   <h1 class="mb-8 text-3xl font-bold text-neutral-300">
-    {
-      uploadedAt
-        ? formatDateJST(uploadedAt, "date-ja")
-        : formatDateJST(new Date(), "date-ja")
-    }
+    {uploadedAt
+      ? formatDateJST(uploadedAt, "date-ja")
+      : formatDateJST(new Date(), "date-ja")}
   </h1>
 
-  {
-    articles.length === 0 ? (
-      <p class="text-neutral-400">記事がありません</p>
-    ) : (
-      <div class="space-y-6">
-        {articles.map((article) => (
-          <Card as="article">
-            <h2 class="card-title">
-              <Link href={article.link}>{article.title}</Link>
-            </h2>
+  {articles.length === 0 ? (
+    <p class="text-neutral-400">記事がありません</p>
+  ) : (
+    <div class="space-y-6">
+      {articles.map((article) => (
+        <Card as="article">
+          <h2 class="card-title">
+            <Link href={article.link}>{article.title}</Link>
+          </h2>
 
-            <p class="text-neutral-500">{article.originalTitle}</p>
+          <p class="text-neutral-500">{article.originalTitle}</p>
 
-            <p class="text-sm text-neutral-500">
-              {`${extractDomain(article.link)} · `}
-              <time datetime={article.publishDate.toISOString()}>
-                {formatDateJST(article.publishDate, "datetime-ja")}
-              </time>
-            </p>
+          <p class="text-sm text-neutral-500">
+            {`${extractDomain(article.link)} · `}
+            <time datetime={article.publishDate.toISOString()}>
+              {formatDateJST(article.publishDate, "datetime-ja")}
+            </time>
+          </p>
 
-            <p class="mt-1">{article.content}</p>
+          <p class="mt-1">{article.content}</p>
 
-            <div class="card-actions mt-2">
-              <Link href={article.link}>元記事を読む &#10697;</Link>
-            </div>
-          </Card>
-        ))}
-      </div>
-    )
-  }
+          <div class="card-actions mt-2">
+            <Link href={article.link}>元記事を読む &#10697;</Link>
+          </div>
+        </Card>
+      ))}
+    </div>
+  )}
 
   <div class="mt-12 text-center text-neutral-400">
     次回配信予定: {formatDateJST(nextDeliveryDate, "date-ja")}
   </div>
 
-  {
-    prev && (
-      <nav class="mt-8 flex justify-start">
-        <a
-          href={`/archive/${prev.slug}`}
-          class="text-neutral-400 transition-colors hover:text-white"
-        >
-          ← {prev.title}
-        </a>
-      </nav>
-    )
-  }
+  {prev && (
+    <nav class="mt-8 flex justify-start">
+      <a
+        href={`/archive/${prev.slug}`}
+        class="text-neutral-400 transition-colors hover:text-white"
+      >
+        ← {prev.title}
+      </a>
+    </nav>
+  )}
 </Layout>

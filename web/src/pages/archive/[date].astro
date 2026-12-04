@@ -41,53 +41,47 @@ const { title, articles, newer, older } = Astro.props;
 ---
 
 <Layout title={title} description={`${title}のテック記事サマリ`}>
-  <h1 class="mb-8 text-3xl font-bold text-neutral-300">
-    {title}
-  </h1>
+  <h1 class="mb-8 text-3xl font-bold text-neutral-300">{title}</h1>
 
-  {
-    articles.length === 0 ? (
-      <p class="text-neutral-400">記事がありません</p>
-    ) : (
-      <div class="space-y-6">
-        {articles.map((article) => (
-          <Card as="article">
-            <h2 class="card-title">
-              <Link href={article.link}>{article.title}</Link>
-            </h2>
+  {articles.length === 0 ? (
+    <p class="text-neutral-400">記事がありません</p>
+  ) : (
+    <div class="space-y-6">
+      {articles.map((article) => (
+        <Card as="article">
+          <h2 class="card-title">
+            <Link href={article.link}>{article.title}</Link>
+          </h2>
 
-            <p class="text-neutral-500">{article.originalTitle}</p>
+          <p class="text-neutral-500">{article.originalTitle}</p>
 
-            <p class="text-sm text-neutral-500">
-              {`${extractDomain(article.link)} · `}
-              <time datetime={article.publishDate.toISOString()}>
-                {formatDateJST(article.publishDate, "datetime-ja")}
-              </time>
-            </p>
+          <p class="text-sm text-neutral-500">
+            {`${extractDomain(article.link)} · `}
+            <time datetime={article.publishDate.toISOString()}>
+              {formatDateJST(article.publishDate, "datetime-ja")}
+            </time>
+          </p>
 
-            <p class="mt-1">{article.content}</p>
+          <p class="mt-1">{article.content}</p>
 
-            <div class="card-actions mt-2">
-              <Link href={article.link}>元記事を読む &#10697;</Link>
-            </div>
-          </Card>
-        ))}
-      </div>
-    )
-  }
+          <div class="card-actions mt-2">
+            <Link href={article.link}>元記事を読む &#10697;</Link>
+          </div>
+        </Card>
+      ))}
+    </div>
+  )}
 
   <nav class="mt-8 flex items-center justify-between">
     <div>
-      {
-        older && (
-          <a
-            href={`/archive/${older.slug}`}
-            class="text-neutral-400 transition-colors hover:text-white"
-          >
-            ← {older.title}
-          </a>
-        )
-      }
+      {older && (
+        <a
+          href={`/archive/${older.slug}`}
+          class="text-neutral-400 transition-colors hover:text-white"
+        >
+          ← {older.title}
+        </a>
+      )}
     </div>
     <div>
       <a

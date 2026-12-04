@@ -8,22 +8,20 @@ const archives = await listArchives();
 <Layout title="Archive" description="過去のサマリ一覧">
   <h1 class="mb-8 text-3xl font-bold text-neutral-300">Archive</h1>
 
-  {
-    archives.length === 0 ? (
-      <p>アーカイブがありません</p>
-    ) : (
-      <ul class="space-y-2">
-        {archives.map((archive) => (
-          <li>
-            <a
-              href={`/archive/${archive.desiredSlug}`}
-              class="transition-colors hover:text-white"
-            >
-              {archive.desiredTitle}
-            </a>
-          </li>
-        ))}
-      </ul>
-    )
-  }
+  {archives.length === 0 ? (
+    <p>アーカイブがありません</p>
+  ) : (
+    <ul class="space-y-2">
+      {archives.map((archive) => (
+        <li>
+          <a
+            href={`/archive/${archive.desiredSlug}`}
+            class="transition-colors hover:text-white"
+          >
+            {archive.desiredTitle}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
 </Layout>
