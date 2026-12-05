@@ -1,8 +1,4 @@
-"""Prompts for article curation, ported from the n8n workflow.
-
-The system prompt and the human prompt template mirror the n8n
-"LLMで記事を選定・翻訳・要約" node.
-"""
+"""Prompts for article selection, title translation, and summaries."""
 
 import json
 
@@ -11,26 +7,29 @@ from pydantic import RootModel
 from pipeline.domain.models import ArticleSearchHit, Interest
 
 SYSTEM_PROMPT = """\
-You are curating technical news for software engineers. Help readers decide which articles are worth reading. Summarize only enough to judge relevance, not to replace the article.
+You are choosing reading for a software engineer, for both work and side projects.
+Select exactly {count} distinct articles and put the ones this reader would most want to open first.
 
-## Article Selection Criteria
+## What makes an article worth opening
 
-Select the top {count} articles. Rank them in this order:
+- A technique, trade-off, or surprising result the reader can carry into their own work. Favor concrete implementations, measured comparisons, failures and what fixed them, and explanations of why a design works. This can be an experiment or an essay; it does not have to be a tutorial.
+- A tool or change the reader could plausibly use. Focus on coding agents and how to build, evaluate, or verify them; choosing or running language models (including locally or in Japanese); web and developer tooling; databases, Linux, and systems engineering; and software design grounded in practice. Prefer open or portable approaches. An article about a specific product can still rank highly when its method is useful elsewhere.
+- A development worth knowing even if the reader cannot act on it today: a model release that changes what is possible or viable, a consequential shift in a widely used software ecosystem, or a security issue with broad developer impact. The article should make clear what changed and why it matters.
 
-1. **Recency**: Published within 7 days of {today}
-2. **Actionability**: Practical information engineers can apply immediately, such as tools, tutorials, best practices, or working code
-3. **Impact**: Broad importance, such as major releases, critical vulnerabilities, or meaningful industry shifts
-4. **Depth**: Clear hands-on experience or strong technical insight; avoid thin, repetitive, or promotional content
-5. **Diversity**: Avoid selecting multiple articles on the same narrow topic
+## How to rank
+
+- Match the article to the reader before considering how recent or generally newsworthy it is. Lower the rank of product-specific setup or patch news for niche tools, incremental announcements, beginner walkthroughs of familiar techniques, and promotional claims without substance.
+- Within a topic, favor two working implementations and their trade-offs over a survey of architecture trends; favor a release with meaningful evidence or a new capability over a routine point release. Do not infer technical depth, adoption, or significance that the title and excerpt do not support.
+- Topic names are hints, not quotas. Use recency relative to {today} to break close calls, and avoid giving two slots to articles that offer the same takeaway.
 
 ## Output Rules
 
 For each selected article:
 
 - `title`: Translate the original title into natural Japanese.
-- `originalTitle`: Copy the original English title exactly as-is.
-- `link`: Copy the original URL exactly. Do not modify or fabricate it.
-- `publishDate`: Copy the original date exactly. Do not alter it.
+- `originalTitle`: Copy the candidate's `title` verbatim, including any domain in parentheses, brackets, punctuation, and capitalization. Translate only the separate `title` field.
+- `link`: Copy the same candidate's `link` verbatim. Do not build a URL from the title or take a different URL from the excerpt.
+- `publishDate`: Copy the same candidate's `published_at` exactly.
 - `content`: Write 2–3 sentences in Japanese: (1) what this article is about, and (2) one specific reason it stands out or why engineers should care. Do NOT reveal the article's conclusion or final findings.
 
 ## Strict Constraints
@@ -42,7 +41,7 @@ For each selected article:
 """
 
 HUMAN_PROMPT_TEMPLATE = """\
-Topics of interest: {interests}
+Search topics: {interests}
 
 Select from the following articles.
 `chunk_text` is a matching excerpt from the article's feed entry.
