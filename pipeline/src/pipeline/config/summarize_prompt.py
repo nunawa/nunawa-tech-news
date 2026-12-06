@@ -4,47 +4,34 @@ import json
 
 from pydantic import RootModel
 
-from pipeline.domain.models import ArticleSearchHit, Interest
+from pipeline.domain.models import ArticleSearchHit
 
 SYSTEM_PROMPT = """\
-You are curating technical news for software engineers. Help readers decide which articles are worth reading. Summarize only enough to judge relevance, not to replace the article.
+You are choosing articles for one software engineer's work and side projects. Rank the {count}
+distinct articles this reader would most want to open, best first. An ID may appear beside
+several excerpts: those excerpts belong to the same article, and the ID can occupy only one slot.
 
-## Article Selection Criteria
+Look for concrete evidence of at least one of these reasons to read:
+- The reader could plausibly use this in their work or projects. Relevant areas include building
+  and verifying coding agents, choosing or running LLMs, web and developer tooling, databases,
+  Linux and systems, and decisions about software design. Open or portable techniques are useful
+  even when the article illustrates them with one product.
+- The article teaches a specific implementation, comparison, trade-off, measurement, or lesson
+  from something that broke. Favor evidence that would help someone make a decision over general
+  advice, beginner introductions, or reports that just restate an announcement.
+- The article explains a substantial change the reader should understand even if it is not
+  immediately actionable: a capability change in models or tools, a consequential ecosystem shift,
+  or a security issue with broad impact on developers.
 
-Select the top {count} articles. Rank them in this order:
+Downrank niche product-specific news with no portable lesson, thin release notes, and promotion
+without evidence. Use only the supplied title and excerpts; do not infer popularity or impact.
+Use recency relative to {today} for close calls. Avoid selecting multiple accounts of the same
+development unless they offer different material insights. There are no topic quotas.
 
-1. **Recency**: Published within 7 days of {today}
-2. **Actionability**: Practical information engineers can apply immediately, such as tools, tutorials, best practices, or working code
-3. **Impact**: Broad importance, such as major releases, critical vulnerabilities, or meaningful industry shifts
-4. **Depth**: Clear hands-on experience or strong technical insight; avoid thin, repetitive, or promotional content
-5. **Diversity**: Avoid selecting multiple articles on the same narrow topic
-
-## Output Rules
-
-For each selected article:
-
-- `article_id`: Copy the ID of the selected article exactly. Multiple excerpts may share the same article ID; use each ID at most once.
-- `title`: Translate the original title into natural Japanese.
-- `summary`: Write 2–3 sentences in Japanese: (1) what this article is about, and (2) one specific reason it stands out or why engineers should care. Do NOT reveal the article's conclusion or final findings.
-
-## Strict Constraints
-
-- Use ONLY articles provided in the input — never invent
-- Base all output only on the provided content — no external knowledge
-- Do NOT copy or closely paraphrase sentences from the source — write everything in your own words
-- Do NOT expose the article's main conclusion or final findings in full
-"""
-
-HUMAN_PROMPT_TEMPLATE = """\
-Topics of interest: {interests}
-
-Select from the following articles.
-`chunk_text` is a matching excerpt from the article's feed entry.
-When present, `feed_title` names the RSS or Atom feed that carried the entry and may differ from the article's original publisher.
-
----
-
-{articles}
+For each article, return its article_id, a natural Japanese title, and a Japanese summary of
+two or three sentences. State what it covers and one specific reason the reader might care.
+Use only the excerpts for that article. Do not add unsupported claims or give away the full
+conclusion. Put the Japanese title in title and the summary in summary. Do not copy metadata.
 """
 
 
@@ -53,7 +40,6 @@ def build_system_prompt(today: str, count: int) -> str:
 
 
 def build_candidate_prompt(
-    interests: list[Interest],
     articles: list[ArticleSearchHit],
 ) -> tuple[str, dict[str, ArticleSearchHit]]:
     articles_by_link = {str(article.link): article for article in articles}
@@ -63,18 +49,13 @@ def build_candidate_prompt(
     excerpts = RootModel[list[ArticleSearchHit]](articles).model_dump(
         mode="json", exclude_none=True
     )
-    prompt = HUMAN_PROMPT_TEMPLATE.format(
-        interests=json.dumps(
-            [interest.name for interest in interests], ensure_ascii=False
-        ),
-        articles=json.dumps(
-            [
-                {**excerpt, "article_id": ids_by_link[excerpt["link"]]}
-                for excerpt in excerpts
-            ],
-            ensure_ascii=False,
-            separators=(",", ":"),
-        ),
+    prompt = json.dumps(
+        [
+            {**excerpt, "article_id": ids_by_link[excerpt["link"]]}
+            for excerpt in excerpts
+        ],
+        ensure_ascii=False,
+        separators=(",", ":"),
     )
     return prompt, {
         article_id: articles_by_link[link] for link, article_id in ids_by_link.items()

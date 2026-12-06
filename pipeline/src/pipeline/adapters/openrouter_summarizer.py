@@ -5,7 +5,6 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableLambda
 from pydantic import BaseModel
 
-from pipeline.config.interests import INTERESTS
 from pipeline.config.summarize_prompt import (
     build_candidate_prompt,
     build_system_prompt,
@@ -38,7 +37,7 @@ class OpenRouterSummarizer:
     def summarize(
         self, candidates: list[ArticleSearchHit], now: datetime
     ) -> CuratedFeed:
-        candidate_prompt, articles_by_id = build_candidate_prompt(INTERESTS, candidates)
+        candidate_prompt, articles_by_id = build_candidate_prompt(candidates)
         if len(articles_by_id) < self._output_count:
             raise RuntimeError(
                 f"expected at least {self._output_count} distinct candidates, "

@@ -215,7 +215,7 @@ async def test_collect_to_summarize_e2e(
         tmp_path / "system_prompt.txt",
         build_system_prompt(now.strftime("%Y-%m-%d"), 10),
     )
-    candidate_prompt, _ = build_candidate_prompt(INTERESTS, summarizer.candidates)
+    candidate_prompt, _ = build_candidate_prompt(summarizer.candidates)
     _dump(tmp_path / "human_prompt.txt", candidate_prompt)
     assert storage.uploads, "feed.json相当のuploadがない"
     _dump(tmp_path / "feed.json", storage.uploads[0][1])

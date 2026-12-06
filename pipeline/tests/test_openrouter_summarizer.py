@@ -112,11 +112,8 @@ def test_summarize_sends_all_excerpts_with_the_same_id_per_url() -> None:
     assert model.messages is not None
     system, user = model.messages
     assert "2024-01-15" in system.content
-    assert "Published within 7 days" in system.content
     assert isinstance(user.content, str)
-    heading, _, records = user.content.partition("\n---\n\n")
-    assert "LLM Model Release" in heading
-    excerpts = json.loads(records)
+    excerpts = json.loads(user.content)
     assert [excerpt["article_id"] for excerpt in excerpts] == ["A01", "A02", "A01"]
     assert [excerpt["chunk_text"] for excerpt in excerpts] == [
         "body",
