@@ -28,7 +28,7 @@ from pipeline.adapters.openrouter_summarizer import OpenRouterSummarizer
 from pipeline.adapters.qdrant_store import QdrantStore
 from pipeline.config.interests import INTERESTS
 from pipeline.config.settings import Settings
-from pipeline.config.summarize_prompt import build_human_prompt, build_system_prompt
+from pipeline.config.summarize_prompt import build_candidate_prompt, build_system_prompt
 from pipeline.domain.models import ArticleSearchHit, CuratedFeed
 from pipeline.usecases.collect import CollectArticles
 from pipeline.usecases.summarize import SEARCH_K, SEARCH_WINDOW, SummarizeArticles
@@ -215,10 +215,8 @@ async def test_collect_to_summarize_e2e(
         tmp_path / "system_prompt.txt",
         build_system_prompt(now.strftime("%Y-%m-%d"), 10),
     )
-    _dump(
-        tmp_path / "human_prompt.txt",
-        build_human_prompt(INTERESTS, summarizer.candidates),
-    )
+    candidate_prompt, _ = build_candidate_prompt(summarizer.candidates)
+    _dump(tmp_path / "human_prompt.txt", candidate_prompt)
     assert storage.uploads, "feed.json相当のuploadがない"
     _dump(tmp_path / "feed.json", storage.uploads[0][1])
     print(f"\nE2E model: {E2E_SUMMARY_MODEL}")

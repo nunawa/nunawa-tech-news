@@ -1,20 +1,25 @@
 from datetime import datetime
-from typing import Any, cast
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.prompts import (
-    ChatPromptTemplate,
-    HumanMessagePromptTemplate,
-    SystemMessagePromptTemplate,
-)
-from langchain_core.runnables import Runnable, RunnablePassthrough
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.runnables import RunnableLambda
+from pydantic import BaseModel
 
-from pipeline.config.interests import INTERESTS
 from pipeline.config.summarize_prompt import (
-    build_human_prompt,
+    build_candidate_prompt,
     build_system_prompt,
 )
-from pipeline.domain.models import ArticleSearchHit, CuratedFeed
+from pipeline.domain.models import ArticleSearchHit, CuratedArticle, CuratedFeed
+
+
+class DigestArticle(BaseModel):
+    article_id: str
+    title: str
+    summary: str
+
+
+class Digest(BaseModel):
+    articles: list[DigestArticle]
 
 
 class OpenRouterSummarizer:
@@ -32,34 +37,58 @@ class OpenRouterSummarizer:
     def summarize(
         self, candidates: list[ArticleSearchHit], now: datetime
     ) -> CuratedFeed:
-        chain = self._build_chain()
-        feed = chain.invoke(
-            {
-                "today": now.strftime("%Y-%m-%d"),
-                "articles": candidates,
-            }
-        )
+        candidate_prompt, articles_by_id = build_candidate_prompt(candidates)
+        if len(articles_by_id) < self._output_count:
+            raise RuntimeError(
+                f"expected at least {self._output_count} distinct candidates, "
+                f"got {len(articles_by_id)}"
+            )
 
-        return feed
+        def restore_metadata(output: object) -> CuratedFeed:
+            return self._build_feed(Digest.model_validate(output), articles_by_id)
 
-    def _build_chain(self) -> Runnable[dict[str, Any], CuratedFeed]:
-        prompt = ChatPromptTemplate.from_messages(
+        restore = RunnableLambda(restore_metadata)
+        primary = self._model.with_structured_output(Digest) | restore
+        fallback = self._fallback_model.with_structured_output(Digest) | restore
+        return primary.with_fallbacks([fallback]).invoke(
             [
-                SystemMessagePromptTemplate.from_template(
-                    build_system_prompt("{today}", self._output_count)
+                SystemMessage(
+                    build_system_prompt(now.strftime("%Y-%m-%d"), self._output_count)
                 ),
-                HumanMessagePromptTemplate.from_template("{human_prompt}"),
+                HumanMessage(candidate_prompt),
             ]
         )
-        structured = self._model.with_structured_output(CuratedFeed)
-        fallback = self._fallback_model.with_structured_output(CuratedFeed)
-        raw_chain = (
-            RunnablePassthrough.assign(
-                human_prompt=lambda x: build_human_prompt(INTERESTS, x["articles"]),
+
+    def _build_feed(
+        self, digest: Digest, articles_by_id: dict[str, ArticleSearchHit]
+    ) -> CuratedFeed:
+        if len(digest.articles) != self._output_count:
+            raise RuntimeError(
+                f"expected {self._output_count} selected articles, "
+                f"got {len(digest.articles)}"
             )
-            | prompt
-            | structured.with_fallbacks([fallback])
-        )
-        # `with_structured_output(pydantic_class)` returns the pydantic instance at
-        # runtime, but its declared return type is `Runnable[..., dict | BaseModel]`.
-        return cast(Runnable[dict[str, Any], CuratedFeed], raw_chain)
+
+        articles: list[CuratedArticle] = []
+        seen_ids: set[str] = set()
+        for article in digest.articles:
+            article_id = article.article_id
+            if article_id in seen_ids:
+                raise RuntimeError(f"duplicate article ID: {article_id}")
+            source = articles_by_id.get(article_id)
+            if source is None:
+                raise RuntimeError(f"unknown article ID: {article_id}")
+            if not article.title.strip() or not article.summary.strip():
+                raise RuntimeError(
+                    f"empty title or summary for article ID: {article_id}"
+                )
+            seen_ids.add(article_id)
+            articles.append(
+                CuratedArticle(
+                    title=article.title,
+                    original_title=source.title,
+                    link=source.link,
+                    publish_date=source.published_at,
+                    content=article.summary,
+                )
+            )
+        return CuratedFeed(articles=articles)
