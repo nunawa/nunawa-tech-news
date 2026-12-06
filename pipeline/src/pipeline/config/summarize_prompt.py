@@ -1,8 +1,4 @@
-"""Prompts for article curation, ported from the n8n workflow.
-
-The system prompt and the human prompt template mirror the n8n
-"LLMで記事を選定・翻訳・要約" node.
-"""
+"""Prompts for article selection, title translation, and summaries."""
 
 import json
 
@@ -27,11 +23,9 @@ Select the top {count} articles. Rank them in this order:
 
 For each selected article:
 
+- `article_id`: Copy the ID of the selected article exactly. Multiple excerpts may share the same article ID; use each ID at most once.
 - `title`: Translate the original title into natural Japanese.
-- `originalTitle`: Copy the original English title exactly as-is.
-- `link`: Copy the original URL exactly. Do not modify or fabricate it.
-- `publishDate`: Copy the original date exactly. Do not alter it.
-- `content`: Write 2–3 sentences in Japanese: (1) what this article is about, and (2) one specific reason it stands out or why engineers should care. Do NOT reveal the article's conclusion or final findings.
+- `summary`: Write 2–3 sentences in Japanese: (1) what this article is about, and (2) one specific reason it stands out or why engineers should care. Do NOT reveal the article's conclusion or final findings.
 
 ## Strict Constraints
 
@@ -58,20 +52,30 @@ def build_system_prompt(today: str, count: int) -> str:
     return SYSTEM_PROMPT.format(today=today, count=count)
 
 
-def build_human_prompt(
-    interests: list[Interest], articles: list[ArticleSearchHit]
-) -> str:
-    return HUMAN_PROMPT_TEMPLATE.format(
-        interests=_interests_json(interests),
-        articles=_articles_json(articles),
+def build_candidate_prompt(
+    interests: list[Interest],
+    articles: list[ArticleSearchHit],
+) -> tuple[str, dict[str, ArticleSearchHit]]:
+    articles_by_link = {str(article.link): article for article in articles}
+    ids_by_link = {
+        link: f"A{index:02d}" for index, link in enumerate(articles_by_link, start=1)
+    }
+    excerpts = RootModel[list[ArticleSearchHit]](articles).model_dump(
+        mode="json", exclude_none=True
     )
-
-
-def _interests_json(interests: list[Interest]) -> str:
-    return json.dumps([interest.name for interest in interests], ensure_ascii=False)
-
-
-def _articles_json(articles: list[ArticleSearchHit]) -> str:
-    return RootModel[list[ArticleSearchHit]](articles).model_dump_json(
-        ensure_ascii=False, exclude_none=True
+    prompt = HUMAN_PROMPT_TEMPLATE.format(
+        interests=json.dumps(
+            [interest.name for interest in interests], ensure_ascii=False
+        ),
+        articles=json.dumps(
+            [
+                {**excerpt, "article_id": ids_by_link[excerpt["link"]]}
+                for excerpt in excerpts
+            ],
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ),
     )
+    return prompt, {
+        article_id: articles_by_link[link] for link, article_id in ids_by_link.items()
+    }
