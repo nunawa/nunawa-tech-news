@@ -1,8 +1,7 @@
 """Prompts for article selection, title translation, and summaries."""
 
-import json
-
 from pydantic import RootModel
+from pydantic.dataclasses import dataclass as pydantic_dataclass
 
 from pipeline.domain.models import ArticleSearchHit
 
@@ -35,28 +34,42 @@ conclusion. Put the Japanese title in title and the summary in summary. Do not c
 """
 
 
+@pydantic_dataclass(frozen=True, kw_only=True)
+class PromptExcerpt(ArticleSearchHit):
+    article_id: int
+
+
 def build_system_prompt(today: str, count: int) -> str:
     return SYSTEM_PROMPT.format(today=today, count=count)
 
 
 def build_candidate_prompt(
     articles: list[ArticleSearchHit],
-) -> tuple[str, dict[str, ArticleSearchHit]]:
+) -> tuple[str, dict[int, ArticleSearchHit]]:
     articles_by_link = {str(article.link): article for article in articles}
-    ids_by_link = {
-        link: f"A{index:02d}" for index, link in enumerate(articles_by_link, start=1)
-    }
-    excerpts = RootModel[list[ArticleSearchHit]](articles).model_dump(
-        mode="json", exclude_none=True
-    )
-    prompt = json.dumps(
-        [
-            {**excerpt, "article_id": ids_by_link[excerpt["link"]]}
-            for excerpt in excerpts
-        ],
+
+    ids_by_link: dict[str, int] = {}
+    articles_by_id: dict[int, ArticleSearchHit] = {}
+    for article_id, (link, article) in enumerate(articles_by_link.items(), start=1):
+        ids_by_link[link] = article_id
+        articles_by_id[article_id] = article
+
+    excerpts: list[PromptExcerpt] = []
+    for article in articles:
+        article_id = ids_by_link[str(article.link)]
+        excerpt = PromptExcerpt(
+            title=article.title,
+            link=article.link,
+            published_at=article.published_at,
+            chunk_text=article.chunk_text,
+            feed_title=article.feed_title,
+            article_id=article_id,
+        )
+        excerpts.append(excerpt)
+
+    prompt_input = RootModel[list[PromptExcerpt]](excerpts)
+    candidate_prompt = prompt_input.model_dump_json(
         ensure_ascii=False,
-        separators=(",", ":"),
+        exclude_none=True,
     )
-    return prompt, {
-        article_id: articles_by_link[link] for link, article_id in ids_by_link.items()
-    }
+    return candidate_prompt, articles_by_id

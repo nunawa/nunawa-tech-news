@@ -13,7 +13,7 @@ from pipeline.domain.models import ArticleSearchHit, CuratedArticle, CuratedFeed
 
 
 class DigestArticle(BaseModel):
-    article_id: str
+    article_id: int
     title: str
     summary: str
 
@@ -68,7 +68,7 @@ class OpenRouterSummarizer:
         return feed
 
     def _build_feed(
-        self, digest: Digest, articles_by_id: dict[str, ArticleSearchHit]
+        self, digest: Digest, articles_by_id: dict[int, ArticleSearchHit]
     ) -> CuratedFeed:
         if len(digest.articles) != self._output_count:
             raise RuntimeError(
@@ -77,7 +77,7 @@ class OpenRouterSummarizer:
             )
 
         articles: list[CuratedArticle] = []
-        seen_ids: set[str] = set()
+        seen_ids: set[int] = set()
         for article in digest.articles:
             article_id = article.article_id
             if article_id in seen_ids:

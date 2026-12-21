@@ -18,7 +18,7 @@ NOW = datetime(2024, 1, 15, tzinfo=UTC)
 class FakeStructuredChatModel(BaseChatModel):
     """Fake chat model whose `with_structured_output` parses a fixed response."""
 
-    response: dict[str, list[dict[str, str]]]
+    response: dict[str, list[dict[str, str | int]]]
     messages: list[BaseMessage] | None = None
 
     @property
@@ -36,7 +36,7 @@ class FakeStructuredChatModel(BaseChatModel):
         return RunnableLambda(_invoke)
 
 
-def _model(*article_ids: str) -> FakeStructuredChatModel:
+def _model(*article_ids: int) -> FakeStructuredChatModel:
     return FakeStructuredChatModel(
         response={
             "articles": [
@@ -69,7 +69,7 @@ def _hit(
 
 
 def test_summarize_preserves_selection_order_and_restores_source_metadata() -> None:
-    primary = _model("A02", "A01")
+    primary = _model(2, 1)
     fallback = _model()
     summarizer = OpenRouterSummarizer(primary, fallback, output_count=2)
     candidates = [
@@ -87,14 +87,14 @@ def test_summarize_preserves_selection_order_and_restores_source_metadata() -> N
         for source in reversed(candidates)
     ]
     assert [(article.title, article.content) for article in feed.articles] == [
-        ("日本語タイトル A02", "要約 A02"),
-        ("日本語タイトル A01", "要約 A01"),
+        ("日本語タイトル 2", "要約 2"),
+        ("日本語タイトル 1", "要約 1"),
     ]
     assert fallback.messages is None
 
 
 def test_summarize_sends_all_excerpts_with_the_same_id_per_url() -> None:
-    model = _model("A01", "A02")
+    model = _model(1, 2)
     summarizer = OpenRouterSummarizer(model, model, output_count=2)
     candidates = [
         _hit("https://news.example/one", "Candidate One", feed_title="Example Feed"),
@@ -114,22 +114,29 @@ def test_summarize_sends_all_excerpts_with_the_same_id_per_url() -> None:
     assert "2024-01-15" in system.content
     assert isinstance(user.content, str)
     excerpts = json.loads(user.content)
-    assert [excerpt["article_id"] for excerpt in excerpts] == ["A01", "A02", "A01"]
+    assert [excerpt["article_id"] for excerpt in excerpts] == [1, 2, 1]
     assert [excerpt["chunk_text"] for excerpt in excerpts] == [
         "body",
         "body",
         "second excerpt",
     ]
-    assert excerpts[0]["feed_title"] == "Example Feed"
+    assert excerpts[0] == {
+        "title": "Candidate One",
+        "link": "https://news.example/one",
+        "published_at": "2024-01-01T00:00:00Z",
+        "chunk_text": "body",
+        "feed_title": "Example Feed",
+        "article_id": 1,
+    }
     assert "feed_title" not in excerpts[1]
 
 
-@pytest.mark.parametrize("article_ids", [("A01",), ("A01", "A01"), ("A01", "A03")])
+@pytest.mark.parametrize("article_ids", [(1,), (1, 1), (1, 3)])
 def test_summarize_uses_fallback_when_selection_is_invalid(
-    article_ids: tuple[str, ...],
+    article_ids: tuple[int, ...],
 ) -> None:
     primary = _model(*article_ids)
-    fallback = _model("A02", "A01")
+    fallback = _model(2, 1)
     summarizer = OpenRouterSummarizer(primary, fallback, output_count=2)
     candidates = [_hit("https://news.example/one"), _hit("https://news.example/two")]
 
@@ -143,20 +150,20 @@ def test_summarize_uses_fallback_when_selection_is_invalid(
 
 
 def test_summarize_rejects_selection_if_fallback_is_invalid() -> None:
-    primary = _model("A01", "A03")
-    fallback = _model("A01", "A01")
+    primary = _model(1, 3)
+    fallback = _model(1, 1)
     summarizer = OpenRouterSummarizer(primary, fallback, output_count=2)
     candidates = [_hit("https://news.example/one"), _hit("https://news.example/two")]
 
-    with pytest.raises(RuntimeError, match="unknown article ID: A03"):
+    with pytest.raises(RuntimeError, match="unknown article ID: 3"):
         summarizer.summarize(candidates, NOW)
 
     assert fallback.messages is not None
 
 
 def test_summarize_skips_models_when_too_few_distinct_articles_were_found() -> None:
-    primary = _model("A01", "A02")
-    fallback = _model("A01", "A02")
+    primary = _model(1, 2)
+    fallback = _model(1, 2)
     summarizer = OpenRouterSummarizer(primary, fallback, output_count=2)
     candidates = [
         _hit("https://news.example/one"),
