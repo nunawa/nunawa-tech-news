@@ -38,26 +38,34 @@ class OpenRouterSummarizer:
         self, candidates: list[ArticleSearchHit], now: datetime
     ) -> CuratedFeed:
         candidate_prompt, articles_by_id = build_candidate_prompt(candidates)
-        if len(articles_by_id) < self._output_count:
+        distinct_count = len(articles_by_id)
+        if distinct_count < self._output_count:
             raise RuntimeError(
                 f"expected at least {self._output_count} distinct candidates, "
-                f"got {len(articles_by_id)}"
+                f"got {distinct_count}"
             )
 
-        def restore_metadata(output: object) -> CuratedFeed:
-            return self._build_feed(Digest.model_validate(output), articles_by_id)
+        today = now.strftime("%Y-%m-%d")
+        system_prompt = build_system_prompt(today, self._output_count)
+        messages = [
+            SystemMessage(system_prompt),
+            HumanMessage(candidate_prompt),
+        ]
 
-        restore = RunnableLambda(restore_metadata)
-        primary = self._model.with_structured_output(Digest) | restore
-        fallback = self._fallback_model.with_structured_output(Digest) | restore
-        return primary.with_fallbacks([fallback]).invoke(
-            [
-                SystemMessage(
-                    build_system_prompt(now.strftime("%Y-%m-%d"), self._output_count)
-                ),
-                HumanMessage(candidate_prompt),
-            ]
-        )
+        def build_feed_from_model_output(model_output: object) -> CuratedFeed:
+            digest = Digest.model_validate(model_output)
+            return self._build_feed(digest, articles_by_id)
+
+        build_feed = RunnableLambda(build_feed_from_model_output)
+        primary_model = self._model.with_structured_output(Digest)
+        fallback_model = self._fallback_model.with_structured_output(Digest)
+
+        primary_chain = primary_model | build_feed
+        fallback_chain = fallback_model | build_feed
+        chain = primary_chain.with_fallbacks([fallback_chain])
+
+        feed = chain.invoke(messages)
+        return feed
 
     def _build_feed(
         self, digest: Digest, articles_by_id: dict[str, ArticleSearchHit]
